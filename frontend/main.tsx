@@ -1,103 +1,75 @@
 // 메인 TSX
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Sparkles } from "lucide-react";
+import "./index.css";
+import Chat from "./Chat";
+import { LoginForm } from "@/components/login-form";
 
-type Message = { role: string; text: string };
-
-type ChatResponse = { answer: string };
+type LoginResponse = {
+  ok?: boolean;
+  access_token?: string;
+  detail?: string;
+};
 
 function App() {
-  const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [sending, setSending] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
-  const conversation = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const panel = conversation.current;
-    if (panel) panel.scrollTop = panel.scrollHeight;
-  }, [messages, sending]);
-
-  async function sendQuestion(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = question.trim();
-    if (!text || sending) return;
-
-    setMessages((previous) => [...previous, { role: "나", text }]);
-    setQuestion("");
-    setSending(true);
+  async function handleLogin(credentials: { email: string; password: string }) {
+    setLoginError(null);
+    setLoggingIn(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:8080/chat", {
+      const response = await fetch("http://127.0.0.1:8080/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: text }),
+        body: JSON.stringify(credentials),
       });
-      if (!response.ok) throw new Error("요청 실패");
 
-      const { answer }: ChatResponse = await response.json();
-      setMessages((previous) => [
-        ...previous,
-        { role: "비서님", text: answer },
-      ]);
+      const data: LoginResponse = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || !data.access_token) {
+        setLoginError(data.detail || "아이디 또는 비밀번호를 확인해 주세요.");
+        return;
+      }
+
+      setLoggedIn(true);
     } catch {
-      setMessages((previous) => [
-        ...previous,
-        { role: "오류", text: "백엔드에 연결할 수 없습니다." },
-      ]);
+      setLoginError("백엔드 서버에 연결할 수 없습니다.");
     } finally {
-      setSending(false);
+      setLoggingIn(false);
     }
+  }
+
+  if (!loggedIn) {
+    return (
+      <main className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+        <div className="w-full max-w-sm">
+          <LoginForm
+            onLogin={handleLogin}
+            error={loginError}
+            submitting={loggingIn}
+          />
+        </div>
+      </main>
+    );
   }
 
   return (
     <main style={{ display: "flex", flexDirection: "column", height: "calc(100dvh - 16px)", maxWidth: 760, marginInline: "auto", paddingInline: 12, boxSizing: "border-box", fontFamily: "system-ui, sans-serif" }}>
-      <h1>비서님</h1>
-      <section
-        ref={conversation}
-        role="log"
-        aria-label="대화 기록"
-        style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowWrap: "anywhere" }}
-      >
-        {messages.map((message, index) => (
-          <article
-            key={index}
-            aria-label={message.role === "나" ? "내 질문" : message.role}
-            style={{
-              marginBlock: message.role === "나" ? "24px 12px" : "0 24px",
-              whiteSpace: "pre-wrap",
-              lineHeight: 1.6,
-              ...(message.role === "나" && {
-                width: "fit-content",
-                maxWidth: "80%",
-                marginLeft: "auto",
-                background: "#edf2f7",
-                borderRadius: 12,
-                padding: "8px 12px",
-              }),
-            }}
-          >
-            {message.role !== "나" && <strong>{message.role}</strong>}
-            <div>{message.text}</div>
-          </article>
-        ))}
-        {sending && <p>비서님이 답변을 준비하고 있습니다.</p>}
-      </section>
-      <form onSubmit={sendQuestion} style={{ display: "flex", alignItems: "center", gap: 8, paddingBlock: 8 }}>
-        <label htmlFor="question">질문</label>
-        <input
-          id="question"
-          placeholder="한국의 화폐 단위는 뭐야?"
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          required
-          style={{ flex: 1, minWidth: 0 }}
-        />
-        <button disabled={sending} type="submit">
-          {sending ? "응답 대기 중" : "보내기"}
-        </button>
-      </form>
+      <header className="mb-2 flex items-center gap-3 border-b py-4">
+        <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+          <Sparkles className="size-5" aria-hidden="true" />
+        </div>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">비서님</h1>
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+            AI 어시스턴트
+          </span>
+        </div>
+      </header>
+      <Chat />
     </main>
   );
 }
