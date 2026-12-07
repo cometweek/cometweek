@@ -179,8 +179,23 @@ function App() {
             })}
           </ul>
         </aside>
-
-        <section className="flex flex-1 flex-col gap-4">
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+<h4 style={{ margin: 0 }}>Quiz 01. 타이타닉호에 탄 승객은 총 몇 명인가요?</h4>
+        <button
+type="button"
+style={{
+background: "transparent",
+border: "1px solid currentColor",
+color: "inherit",
+padding: "4px 8px",
+whiteSpace: "nowrap",
+cursor: "pointer",
+}}
+>
+정답 확인
+</button>
+</div>
+        <section className="flex flex-1 flex-col gap-4">  
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex flex-col gap-3">
               <div
