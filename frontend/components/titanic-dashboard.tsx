@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Ship } from "lucide-react";
 
@@ -9,12 +9,21 @@ const PIPELINE_STEPS = [
   "4. 생존 예측",
 ] as const;
 
-const SUMMARY_STATS = [
-  { label: "학습 데이터", value: "891명" },
-  { label: "테스트 데이터", value: "418명" },
-  { label: "학습 데이터 생존자", value: "342명" },
-  { label: "학습 데이터 생존율", value: "38.4%" },
-] as const;
+type SummaryStat = {
+  label: string;
+  value: string | number;
+};
+
+type TitanicPayload = {
+  summary_stats?: SummaryStat[];
+};
+
+const DEFAULT_SUMMARY_STATS: SummaryStat[] = [
+  { label: "학습 데이터", value: 0 },
+  { label: "테스트 데이터", value: 0 },
+  { label: "학습 데이터 생존자", value: 0 },
+  { label: "학습 데이터 생존율", value: 0 },
+];
 
 const MODEL_SCORES = [
   { name: "Logistic Regression", accuracy: 79 },
@@ -41,10 +50,49 @@ function predictDummySurvival(
 
 export function TitanicDashboard() {
   const [activeStep, setActiveStep] = useState(0);
+  const [summaryStats, setSummaryStats] = useState<SummaryStat[]>(
+    DEFAULT_SUMMARY_STATS
+  );
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [gender, setGender] = useState<Gender>("여성");
   const [age, setAge] = useState("25");
   const [cabinClass, setCabinClass] = useState<CabinClass>("1등석");
   const [prediction, setPrediction] = useState<"생존" | "사망">("생존");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchTitanicStats() {
+      setStatsLoading(true);
+      setStatsError(null);
+      try {
+        const response = await fetch("http://127.0.0.1:8080/titanic", {
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error("타이타닉 데이터 요청 실패");
+        }
+        const data: TitanicPayload = await response.json();
+        if (!Array.isArray(data.summary_stats) || data.summary_stats.length === 0) {
+          throw new Error("잘못된 응답 형식");
+        }
+        setSummaryStats(data.summary_stats);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setStatsError("백엔드에서 타이타닉 요약 데이터를 불러오지 못했습니다.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setStatsLoading(false);
+        }
+      }
+    }
+
+    fetchTitanicStats();
+    return () => controller.abort();
+  }, []);
 
   function handlePredict(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,18 +146,24 @@ export function TitanicDashboard() {
       </nav>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {SUMMARY_STATS.map(({ label, value }) => (
+        {summaryStats.map(({ label, value }) => (
           <div
             key={label}
             className="flex flex-col justify-between rounded-xl border border-border bg-background/60 p-3.5"
           >
             <span className="text-xs text-muted-foreground">{label}</span>
             <strong className="mt-2 text-2xl font-bold tracking-tight">
-              {value}
+              {statsLoading ? "..." : value}
             </strong>
           </div>
         ))}
       </div>
+
+      {statsError && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {statsError}
+        </p>
+      )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         <section
