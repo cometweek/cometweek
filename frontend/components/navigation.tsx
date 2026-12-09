@@ -1,3 +1,7 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AtSign,
   Home,
@@ -7,13 +11,28 @@ import {
   Search,
   Sun,
 } from "lucide-react";
-import titanicIcon from "@/assets/titanic-icon.png";
 import { AiToolsMenu } from "@/components/ai-tools-menu";
 import { DevToolsMenu } from "@/components/dev-tools-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAppStore } from "@/store/app-store";
 
-export type Page = "main" | "login" | "titanic";
+function BackArrowIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.85}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5 shrink-0"
+      aria-hidden="true"
+    >
+      <path d="M2 12 11 4v4.5h11v7H11V20L2 12Z" />
+    </svg>
+  );
+}
 
 function YoutubeOutlineIcon() {
   return (
@@ -93,41 +112,43 @@ const MENU_LINKS = [
   },
 ] as const;
 
-type NavigationHeaderProps = {
-  menuOpen: boolean;
-  onToggleMenu: () => void;
-  onNavigate: (page: Page) => void;
-  searchQuery: string;
-  onSearchChange: (value: string) => void;
-  darkMode: boolean;
-  onToggleDarkMode: () => void;
-  loggedIn: boolean;
-  onLoginClick: () => void;
-  onLogout: () => void;
-};
+export function NavigationHeader() {
+  const pathname = usePathname() || "/";
+  const router = useRouter();
+  const showBackButton = pathname !== "/";
 
-export function NavigationHeader({
-  menuOpen,
-  onToggleMenu,
-  onNavigate,
-  searchQuery,
-  onSearchChange,
-  darkMode,
-  onToggleDarkMode,
-  loggedIn,
-  onLoginClick,
-  onLogout,
-}: NavigationHeaderProps) {
+  const menuOpen = useAppStore((state) => state.menuOpen);
+  const toggleMenu = useAppStore((state) => state.toggleMenu);
+  const searchQuery = useAppStore((state) => state.searchQuery);
+  const setSearchQuery = useAppStore((state) => state.setSearchQuery);
+  const darkMode = useAppStore((state) => state.darkMode);
+  const toggleDarkMode = useAppStore((state) => state.toggleDarkMode);
+  const loggedIn = useAppStore((state) => state.loggedIn);
+  const logout = useAppStore((state) => state.logout);
+  const clearLoginError = useAppStore((state) => state.clearLoginError);
+  const inAppDepth = useAppStore((state) => state.inAppDepth);
+  const incrementDepth = useAppStore((state) => state.incrementDepth);
+  const decrementDepth = useAppStore((state) => state.decrementDepth);
+
+  function handleBack() {
+    if (inAppDepth > 0) {
+      decrementDepth();
+      router.back();
+      return;
+    }
+    router.push("/");
+  }
+
   return (
     <header className="grid grid-cols-1 items-center gap-3 border-b border-border px-6 py-3 md:grid-cols-[1fr_minmax(240px,420px)_1fr]">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           aria-label="메뉴"
           aria-expanded={menuOpen}
-          onClick={onToggleMenu}
+          onClick={toggleMenu}
           className={
             menuOpen
               ? "border border-foreground/70 bg-muted/70"
@@ -136,31 +157,38 @@ export function NavigationHeader({
         >
           <Menu className="size-5" aria-hidden="true" />
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          className="gap-2 px-3 text-base font-semibold whitespace-nowrap"
-          onClick={() => onNavigate("main")}
-        >
-          <Home className="size-6 shrink-0" aria-hidden="true" />
-          Tweek
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          className="gap-2 px-3 text-base font-semibold whitespace-nowrap"
-          onClick={() => onNavigate("titanic")}
-        >
-          <img
-            src={titanicIcon}
-            alt=""
-            className="size-6 shrink-0 object-contain dark:brightness-0 dark:invert"
-          />
-          타이타닉
-        </Button>
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="lg"
+            className="gap-2 px-3 text-base font-semibold whitespace-nowrap"
+            render={
+              <Link
+                href="/"
+                onClick={() => {
+                  if (pathname !== "/") incrementDepth();
+                }}
+              />
+            }
+          >
+            <Home className="size-6 shrink-0" aria-hidden="true" />
+            Tweek
+          </Button>
+          {showBackButton && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="이전 화면으로"
+              onClick={handleBack}
+              className="-ml-1"
+            >
+              <BackArrowIcon />
+            </Button>
+          )}
+        </div>
       </div>
+
       <div className="relative w-full">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -171,18 +199,19 @@ export function NavigationHeader({
           placeholder="search"
           aria-label="search"
           value={searchQuery}
-          onChange={(event) => onSearchChange(event.target.value)}
+          onChange={(event) => setSearchQuery(event.target.value)}
           className="h-9 rounded-full border-foreground/70 pl-9"
         />
       </div>
-      <div className="flex items-center justify-end gap-2">
+
+      <div className="flex min-w-0 items-center justify-end gap-2">
         <Button
           type="button"
           variant="outline"
           size="icon"
           aria-label={darkMode ? "라이트 모드로 전환" : "다크 모드로 전환"}
           aria-pressed={darkMode}
-          onClick={onToggleDarkMode}
+          onClick={toggleDarkMode}
           className="border-border bg-background text-foreground hover:bg-muted"
         >
           {darkMode ? (
@@ -197,17 +226,24 @@ export function NavigationHeader({
             variant="outline"
             size="sm"
             className="border-foreground/70 px-4"
-            onClick={onLogout}
+            onClick={logout}
           >
             로그아웃
           </Button>
         ) : (
           <Button
-            type="button"
             variant="outline"
             size="sm"
             className="border-foreground/70 px-4"
-            onClick={onLoginClick}
+            render={
+              <Link
+                href="/login"
+                onClick={() => {
+                  clearLoginError();
+                  if (pathname !== "/login") incrementDepth();
+                }}
+              />
+            }
           >
             로그인
           </Button>
@@ -225,15 +261,13 @@ export function NavigationHeader({
   );
 }
 
-type HamburgerMenuProps = {
-  onOpenMail: () => void;
-};
+export function HamburgerMenu() {
+  const setMailModalOpen = useAppStore((state) => state.setMailModalOpen);
 
-export function HamburgerMenu({ onOpenMail }: HamburgerMenuProps) {
   return (
     <section
       aria-label="햄버거 메뉴"
-      className="relative rounded-2xl border border-border bg-card p-3 shadow-lg"
+      className="relative w-56 rounded-2xl border border-border bg-card p-3 shadow-lg"
     >
       <span
         aria-hidden="true"
@@ -257,7 +291,7 @@ export function HamburgerMenu({ onOpenMail }: HamburgerMenuProps) {
           <li>
             <button
               type="button"
-              onClick={onOpenMail}
+              onClick={() => setMailModalOpen(true)}
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
             >
               <Mail className="size-5 shrink-0" aria-hidden="true" />

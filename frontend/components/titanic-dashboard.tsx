@@ -1,6 +1,32 @@
-import { useEffect, useState } from "react";
+"use client";
+
+import { useEffect } from "react";
 import type { FormEvent } from "react";
 import { Ship } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useTitanicStore,
+  type CabinClass,
+  type Gender,
+} from "@/store/titanic-store";
 
 const PIPELINE_STEPS = [
   "1. 데이터 탐색",
@@ -9,22 +35,6 @@ const PIPELINE_STEPS = [
   "4. 생존 예측",
 ] as const;
 
-type SummaryStat = {
-  label: string;
-  value: string | number;
-};
-
-type TitanicPayload = {
-  summary_stats?: SummaryStat[];
-};
-
-const DEFAULT_SUMMARY_STATS: SummaryStat[] = [
-  { label: "학습 데이터", value: 0 },
-  { label: "테스트 데이터", value: 0 },
-  { label: "학습 데이터 생존자", value: 0 },
-  { label: "학습 데이터 생존율", value: 0 },
-];
-
 const MODEL_SCORES = [
   { name: "Logistic Regression", accuracy: 79 },
   { name: "Decision Tree", accuracy: 77 },
@@ -32,259 +42,248 @@ const MODEL_SCORES = [
   { name: "KNN", accuracy: 75 },
 ] as const;
 
-type Gender = "여성" | "남성";
-type CabinClass = "1등석" | "2등석" | "3등석";
-
-function predictDummySurvival(
-  gender: Gender,
-  age: number,
-  cabinClass: CabinClass
-): "생존" | "사망" {
-  let score = 0;
-  if (gender === "여성") score += 2;
-  if (cabinClass === "1등석") score += 2;
-  else if (cabinClass === "2등석") score += 1;
-  if (age <= 14) score += 1;
-  return score >= 2 ? "생존" : "사망";
-}
-
 export function TitanicDashboard() {
-  const [activeStep, setActiveStep] = useState(0);
-  const [summaryStats, setSummaryStats] = useState<SummaryStat[]>(
-    DEFAULT_SUMMARY_STATS
-  );
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [statsError, setStatsError] = useState<string | null>(null);
-  const [gender, setGender] = useState<Gender>("여성");
-  const [age, setAge] = useState("25");
-  const [cabinClass, setCabinClass] = useState<CabinClass>("1등석");
-  const [prediction, setPrediction] = useState<"생존" | "사망">("생존");
+  const activeStep = useTitanicStore((state) => state.activeStep);
+  const summaryStats = useTitanicStore((state) => state.summaryStats);
+  const statsLoading = useTitanicStore((state) => state.statsLoading);
+  const statsError = useTitanicStore((state) => state.statsError);
+  const gender = useTitanicStore((state) => state.gender);
+  const age = useTitanicStore((state) => state.age);
+  const cabinClass = useTitanicStore((state) => state.cabinClass);
+  const prediction = useTitanicStore((state) => state.prediction);
+  const setActiveStep = useTitanicStore((state) => state.setActiveStep);
+  const setGender = useTitanicStore((state) => state.setGender);
+  const setAge = useTitanicStore((state) => state.setAge);
+  const setCabinClass = useTitanicStore((state) => state.setCabinClass);
+  const predict = useTitanicStore((state) => state.predict);
+  const fetchStats = useTitanicStore((state) => state.fetchStats);
 
   useEffect(() => {
     const controller = new AbortController();
-
-    async function fetchTitanicStats() {
-      setStatsLoading(true);
-      setStatsError(null);
-      try {
-        const response = await fetch("http://127.0.0.1:8080/titanic", {
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          throw new Error("타이타닉 데이터 요청 실패");
-        }
-        const data: TitanicPayload = await response.json();
-        if (!Array.isArray(data.summary_stats) || data.summary_stats.length === 0) {
-          throw new Error("잘못된 응답 형식");
-        }
-        setSummaryStats(data.summary_stats);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-        setStatsError("백엔드에서 타이타닉 요약 데이터를 불러오지 못했습니다.");
-      } finally {
-        if (!controller.signal.aborted) {
-          setStatsLoading(false);
-        }
-      }
-    }
-
-    fetchTitanicStats();
+    void fetchStats(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [fetchStats]);
 
   function handlePredict(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedAge = Number(age) || 0;
-    setPrediction(predictDummySurvival(gender, parsedAge, cabinClass));
+    predict();
   }
 
   return (
-    <section
+    <Card
       aria-label="타이타닉 생존자 예측 대시보드"
-      className="w-full rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm"
+      className="w-full rounded-2xl border border-border p-6 shadow-sm ring-0"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-0 pb-4">
         <div className="flex items-center gap-3">
           <Ship className="size-7 shrink-0 text-foreground" aria-hidden="true" />
           <div>
-            <h2 className="text-xl font-bold tracking-tight">
+            <CardTitle className="text-xl font-bold tracking-tight">
               타이타닉 생존자 예측
-            </h2>
-            <p className="text-xs text-muted-foreground">
+            </CardTitle>
+            <CardDescription className="text-xs">
               Titanic · Machine Learning Project
-            </p>
+            </CardDescription>
           </div>
         </div>
-        <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+        <Badge
+          variant="outline"
+          className="bg-muted px-3 py-1 text-xs text-muted-foreground"
+        >
           실습 프로젝트 01
-        </span>
-      </header>
+        </Badge>
+      </CardHeader>
 
-      <nav
-        aria-label="머신러닝 단계"
-        className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"
-      >
-        {PIPELINE_STEPS.map((step, index) => {
-          const active = activeStep === index;
-          return (
-            <button
-              key={step}
-              type="button"
-              onClick={() => setActiveStep(index)}
-              className={`rounded-lg px-2 py-1.5 text-left text-xs font-medium transition-colors sm:text-center ${
-                active
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-              }`}
+      <CardContent className="flex flex-col gap-4 px-0">
+        <nav
+          aria-label="머신러닝 단계"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          {PIPELINE_STEPS.map((step, index) => {
+            const active = activeStep === index;
+            return (
+              <Button
+                key={step}
+                type="button"
+                variant={active ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => setActiveStep(index)}
+                className="justify-start text-xs sm:justify-center"
+              >
+                {step}
+              </Button>
+            );
+          })}
+        </nav>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {summaryStats.map(({ label, value }) => (
+            <Card
+              key={label}
+              size="sm"
+              className="justify-between border border-border bg-background/60 p-3.5 ring-0"
             >
-              {step}
-            </button>
-          );
-        })}
-      </nav>
+              <span className="text-xs text-muted-foreground">{label}</span>
+              <strong className="mt-2 text-2xl font-bold tracking-tight">
+                {statsLoading ? "..." : value}
+              </strong>
+            </Card>
+          ))}
+        </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {summaryStats.map(({ label, value }) => (
-          <div
-            key={label}
-            className="flex flex-col justify-between rounded-xl border border-border bg-background/60 p-3.5"
+        {statsError && (
+          <p role="alert" className="text-xs text-destructive">
+            {statsError}
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Card
+            aria-label="알고리즘 성능 비교"
+            className="border border-border bg-background/60 p-5 ring-0"
           >
-            <span className="text-xs text-muted-foreground">{label}</span>
-            <strong className="mt-2 text-2xl font-bold tracking-tight">
-              {statsLoading ? "..." : value}
-            </strong>
-          </div>
-        ))}
-      </div>
+            <CardHeader className="px-0 pb-1">
+              <CardTitle className="text-base font-bold">
+                알고리즘 성능 비교
+              </CardTitle>
+              <CardDescription className="text-xs">
+                정확도 · 예시 데이터
+              </CardDescription>
+            </CardHeader>
 
-      {statsError && (
-        <p role="alert" className="mt-2 text-xs text-destructive">
-          {statsError}
-        </p>
-      )}
+            <CardContent className="px-0 pt-2">
+              <ul className="flex flex-col gap-4">
+                {MODEL_SCORES.map(({ name, accuracy }) => (
+                  <li key={name} className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-xs font-medium">
+                      <span>{name}</span>
+                      <span>{accuracy}%</span>
+                    </div>
+                    <Progress
+                      value={accuracy}
+                      aria-label={`${name} 정확도`}
+                      className="gap-0 [&_[data-slot=progress-indicator]]:bg-slate-500 dark:[&_[data-slot=progress-indicator]]:bg-slate-400 [&_[data-slot=progress-track]]:h-2"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section
-          aria-label="알고리즘 성능 비교"
-          className="rounded-xl border border-border bg-background/60 p-5"
-        >
-          <h3 className="text-base font-bold">알고리즘 성능 비교</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            정확도 · 예시 데이터
-          </p>
+          <Card
+            aria-label="나의 생존 가능성 예측"
+            className="border border-border bg-background/60 p-5 ring-0"
+          >
+            <CardHeader className="px-0 pb-1">
+              <CardTitle className="text-base font-bold">
+                나의 생존 가능성 예측
+              </CardTitle>
+              <CardDescription className="text-xs">
+                내가 타이타닉에 탑승했다면?
+              </CardDescription>
+            </CardHeader>
 
-          <ul className="mt-5 flex flex-col gap-4">
-            {MODEL_SCORES.map(({ name, accuracy }) => (
-              <li key={name} className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <span>{name}</span>
-                  <span>{accuracy}%</span>
+            <CardContent className="flex flex-col gap-3 px-0 pt-2">
+              <form onSubmit={handlePredict} className="flex flex-col gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="flex flex-col gap-1">
+                    <Label
+                      htmlFor="titanic-gender"
+                      className="text-xs text-muted-foreground"
+                    >
+                      성별
+                    </Label>
+                    <Select
+                      value={gender}
+                      onValueChange={(value) => {
+                        if (value) setGender(value as Gender);
+                      }}
+                    >
+                      <SelectTrigger
+                        id="titanic-gender"
+                        className="h-9 w-full bg-background"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="여성">여성</SelectItem>
+                        <SelectItem value="남성">남성</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <Label
+                      htmlFor="titanic-age"
+                      className="text-xs text-muted-foreground"
+                    >
+                      나이
+                    </Label>
+                    <Input
+                      id="titanic-age"
+                      type="number"
+                      min={0}
+                      max={120}
+                      value={age}
+                      onChange={(event) => setAge(event.target.value)}
+                      required
+                      className="h-9 bg-background"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <Label
+                      htmlFor="titanic-cabin"
+                      className="text-xs text-muted-foreground"
+                    >
+                      객실 등급
+                    </Label>
+                    <Select
+                      value={cabinClass}
+                      onValueChange={(value) => {
+                        if (value) setCabinClass(value as CabinClass);
+                      }}
+                    >
+                      <SelectTrigger
+                        id="titanic-cabin"
+                        className="h-9 w-full bg-background"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1등석">1등석</SelectItem>
+                        <SelectItem value="2등석">2등석</SelectItem>
+                        <SelectItem value="3등석">3등석</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-slate-500 dark:bg-slate-400"
-                    style={{ width: `${accuracy}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
 
-        <section
-          aria-label="나의 생존 가능성 예측"
-          className="rounded-xl border border-border bg-background/60 p-5"
-        >
-          <h3 className="text-base font-bold">나의 생존 가능성 예측</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            내가 타이타닉에 탑승했다면?
-          </p>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="mt-1 h-10 w-full bg-slate-700 text-white hover:bg-slate-600 dark:bg-[#2a4365] dark:hover:bg-[#33527a]"
+                >
+                  생존 예측하기
+                </Button>
+              </form>
 
-          <form onSubmit={handlePredict} className="mt-4 flex flex-col gap-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="titanic-gender"
-                  className="text-xs font-medium text-muted-foreground"
+              <div className="rounded-xl border border-border p-3 text-center">
+                <p className="text-xs text-muted-foreground">예측 결과 예시</p>
+                <p
+                  className={`mt-1 text-2xl font-bold ${
+                    prediction === "생존"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
                 >
-                  성별
-                </label>
-                <select
-                  id="titanic-gender"
-                  value={gender}
-                  onChange={(event) => setGender(event.target.value as Gender)}
-                  className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus:border-ring focus:outline-none"
-                >
-                  <option value="여성">여성</option>
-                  <option value="남성">남성</option>
-                </select>
+                  {prediction}
+                </p>
               </div>
-
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="titanic-age"
-                  className="text-xs font-medium text-muted-foreground"
-                >
-                  나이
-                </label>
-                <input
-                  id="titanic-age"
-                  type="number"
-                  min={0}
-                  max={120}
-                  value={age}
-                  onChange={(event) => setAge(event.target.value)}
-                  required
-                  className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus:border-ring focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="titanic-cabin"
-                  className="text-xs font-medium text-muted-foreground"
-                >
-                  객실 등급
-                </label>
-                <select
-                  id="titanic-cabin"
-                  value={cabinClass}
-                  onChange={(event) =>
-                    setCabinClass(event.target.value as CabinClass)
-                  }
-                  className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus:border-ring focus:outline-none"
-                >
-                  <option value="1등석">1등석</option>
-                  <option value="2등석">2등석</option>
-                  <option value="3등석">3등석</option>
-                </select>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="mt-1 h-10 w-full rounded-lg bg-slate-700 text-sm font-medium text-white transition-colors hover:bg-slate-600 dark:bg-[#2a4365] dark:hover:bg-[#33527a]"
-            >
-              생존 예측하기
-            </button>
-          </form>
-
-          <div className="mt-3 rounded-xl border border-border p-3 text-center">
-            <p className="text-xs text-muted-foreground">예측 결과 예시</p>
-            <p
-              className={`mt-1 text-2xl font-bold ${
-                prediction === "생존"
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-rose-600 dark:text-rose-400"
-              }`}
-            >
-              {prediction}
-            </p>
-          </div>
-        </section>
-      </div>
-    </section>
+            </CardContent>
+          </Card>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

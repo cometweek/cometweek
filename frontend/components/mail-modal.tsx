@@ -1,20 +1,34 @@
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Check, Copy, FileText, Mail, Paperclip, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useAppStore } from "@/store/app-store";
 
 type MailModalProps = {
-  open: boolean;
-  onClose: () => void;
   recipientEmail?: string;
 };
 
 const MAX_ATTACHMENTS = 3;
 
 export function MailModal({
-  open,
-  onClose,
   recipientEmail = "cometweek@gmail.com",
 }: MailModalProps) {
+  const open = useAppStore((state) => state.mailModalOpen);
+  const setOpen = useAppStore((state) => state.setMailModalOpen);
+
   const [replyEmail, setReplyEmail] = useState("");
   const [message, setMessage] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
@@ -25,21 +39,10 @@ export function MailModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
-
-  useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 2000);
     return () => window.clearTimeout(timer);
   }, [copied]);
-
-  if (!open) return null;
 
   async function handleCopyEmail() {
     try {
@@ -89,42 +92,23 @@ export function MailModal({
   const canSubmit = replyEmail.trim().length > 0 && message.trim().length > 0;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="mail-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="bg-card p-6 text-card-foreground sm:max-w-lg">
+        <DialogHeader>
+          <div className="flex items-start gap-3 pr-6">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
               <Mail className="size-5" aria-hidden="true" />
             </div>
-            <div>
-              <h2 id="mail-modal-title" className="text-lg font-bold">
-                메일 보내기
-              </h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
+            <div className="flex flex-col gap-1">
+              <DialogTitle className="text-lg font-bold">메일 보내기</DialogTitle>
+              <DialogDescription>
                 아래에서 바로 보내거나, 본인 메일함에서 직접 발송하셔도 됩니다.
-              </p>
+              </DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
-            aria-label="닫기"
-            onClick={onClose}
-            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="size-5" aria-hidden="true" />
-          </button>
-        </div>
+        </DialogHeader>
 
-        <div className="mt-5 rounded-lg border border-border bg-muted/40 p-4">
+        <div className="rounded-lg border border-border bg-muted/40 p-4">
           <p className="text-xs text-muted-foreground">
             받는 사람 · 클릭하면 메일 주소가 복사됩니다
           </p>
@@ -135,7 +119,10 @@ export function MailModal({
           >
             <span>{recipientEmail}</span>
             {copied ? (
-              <Check className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <Check
+                className="size-4 text-emerald-600 dark:text-emerald-400"
+                aria-hidden="true"
+              />
             ) : (
               <Copy className="size-4 text-muted-foreground" aria-hidden="true" />
             )}
@@ -151,40 +138,34 @@ export function MailModal({
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="reply-email"
-              className="text-xs font-medium text-foreground"
-            >
+            <Label htmlFor="reply-email" className="text-xs font-medium">
               회신받을 이메일
-            </label>
-            <input
+            </Label>
+            <Input
               id="reply-email"
               type="email"
               placeholder="you@example.com"
               value={replyEmail}
               onChange={(event) => setReplyEmail(event.target.value)}
               required
-              className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+              className="h-10 bg-background px-3"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="mail-message"
-              className="text-xs font-medium text-foreground"
-            >
+            <Label htmlFor="mail-message" className="text-xs font-medium">
               내용
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               id="mail-message"
               rows={5}
               placeholder="전달할 내용을 입력하세요"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               required
-              className="resize-none rounded-lg border border-input bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+              className="min-h-28 resize-none bg-background p-3"
             />
           </div>
 
@@ -210,42 +191,43 @@ export function MailModal({
                 className="hidden"
                 onChange={handleAttachmentChange}
               />
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={attachments.length >= MAX_ATTACHMENTS}
                 onClick={() => imageInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Paperclip className="size-3.5" aria-hidden="true" />
                 이미지 선택
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={attachments.length >= MAX_ATTACHMENTS}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FileText className="size-3.5" aria-hidden="true" />
                 파일 선택
-              </button>
+              </Button>
             </div>
 
             {attachments.length > 0 && (
               <ul className="flex flex-wrap gap-1.5">
                 {attachments.map((file, index) => (
-                  <li
-                    key={`${file.name}-${index}`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground"
-                  >
-                    <span className="max-w-44 truncate">{file.name}</span>
-                    <button
-                      type="button"
-                      aria-label={`${file.name} 제거`}
-                      onClick={() => handleRemoveAttachment(index)}
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="size-3" aria-hidden="true" />
-                    </button>
+                  <li key={`${file.name}-${index}`}>
+                    <Badge variant="secondary" className="gap-1.5 py-1">
+                      <span className="max-w-44 truncate">{file.name}</span>
+                      <button
+                        type="button"
+                        aria-label={`${file.name} 제거`}
+                        onClick={() => handleRemoveAttachment(index)}
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </Badge>
                   </li>
                 ))}
               </ul>
@@ -257,16 +239,12 @@ export function MailModal({
           )}
 
           <div className="flex justify-end pt-1">
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <Button type="submit" disabled={!canSubmit} size="lg" className="px-5">
               보내기
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

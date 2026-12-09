@@ -1,5 +1,8 @@
+"use client";
+
+import { useId } from "react";
+import Image from "next/image";
 import { CodeXml } from "lucide-react";
-import langcookIcon from "@/assets/langcook-icon.png";
 import { ToolPopoverMenu, type ToolLinkItem } from "@/components/tool-popover-menu";
 
 function GitHubIcon() {
@@ -157,11 +160,42 @@ function SupabaseIcon() {
 
 function LangcookIcon() {
   return (
-    <img
-      src={langcookIcon}
+    <Image
+      src="/assets/langcook-icon.png"
       alt=""
+      width={20}
+      height={20}
       className="size-5 shrink-0 object-contain"
     />
+  );
+}
+
+function NextJsIcon() {
+  const maskId = useId();
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0 text-foreground"
+      aria-hidden="true"
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect width="24" height="24" fill="white" />
+          <path
+            d="M19.4 20.5 9.68 8H8v8h1.35V9.71l8.95 11.59Z"
+            fill="black"
+          />
+          <rect x="14.78" y="8" width="1.33" height="5.6" fill="black" />
+        </mask>
+      </defs>
+      <circle
+        cx="12"
+        cy="12"
+        r="10"
+        fill="currentColor"
+        mask={`url(#${maskId})`}
+      />
+    </svg>
   );
 }
 
@@ -183,6 +217,7 @@ const DEV_TOOLS: readonly ToolLinkItem[] = [
   { name: "AWS", href: "https://aws.amazon.com", icon: AwsIcon },
   { name: "Supabase", href: "https://supabase.com", icon: SupabaseIcon },
   { name: "Langcook", href: "https://langcook.com", icon: LangcookIcon },
+  { name: "Next.js", href: "https://nextjs.org", icon: NextJsIcon },
 ];
 
 export function DevToolsMenu() {

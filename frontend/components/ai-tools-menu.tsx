@@ -1,3 +1,5 @@
+"use client";
+
 import { useId } from "react";
 import { Bot } from "lucide-react";
 import { ToolPopoverMenu, type ToolLinkItem } from "@/components/tool-popover-menu";
