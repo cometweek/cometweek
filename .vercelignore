@@ -1,0 +1,13 @@
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+saju/.env
+saju/.env.*
+!.env.example
+!backend/.env.example
+__pycache__
+**/__pycache__
+*.pyc

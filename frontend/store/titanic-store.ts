@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { buildApiUrl } from "@/lib/api";
 
 export type SummaryStat = {
   label: string;
@@ -77,7 +78,7 @@ export const useTitanicStore = create<TitanicState>((set, get) => ({
   fetchStats: async (signal) => {
     set({ statsLoading: true, statsError: null });
     try {
-      const response = await fetch("http://127.0.0.1:8080/titanic", { signal });
+      const response = await fetch(buildApiUrl("/titanic"), { signal });
       if (!response.ok) {
         throw new Error("타이타닉 데이터 요청 실패");
       }
