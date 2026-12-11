@@ -32,25 +32,24 @@ class TitanicService:
         with TEST_CSV_PATH.open("r", encoding="utf-8", newline="") as test_file:
             test_data = list(csv.DictReader(test_file))
 
-        train_count = len(train_data)
+        count = len(train_data)
         test_count = len(test_data)
-        survived_count = sum(
+        survivor_count = sum(
             1 for row in train_data if str(row.get("Survived", "")).strip() == "1"
         )
         survival_rate = (
-            round((survived_count / train_count) * 100, 1) if train_count else 0.0
+            round((survivor_count / count) * 100, 1) if count else 0.0
         )
 
-        print(f"테스트 데이터: {test_count}")
-        print(f"학습 데이터 생존자: {survived_count}")
-        print(f"학습 데이터 생존율: {survival_rate}%")
-
-        return {
-            "데이터 길이": train_count,
-            "테스트 데이터": test_count,
-            "학습 데이터 생존자": survived_count,
-            "학습 데이터 생존율": survival_rate,
+        summary = {
+            "count": count,
+            "test_count": test_count,
+            "survivor_count": survivor_count,
+            "survival_rate": survival_rate,
         }
+
+        print(f"Titanic data summary: {summary}")
+        return summary
 
 
 if __name__ == "__main__":

@@ -7,10 +7,20 @@ titanic_service = TitanicService()
 
 
 @router.get("/titanic")
-async def get_titanic_summary():
-    """Return Titanic summary dictionary computed by TitanicService."""
-    return titanic_service.get_titanic_summary()
+def get_titanic() -> dict[str, int | float]:
+    return TitanicService().extract_train_data()
 
+@router.get("/titanic/train")
+def get_train_passengers():
+    return None
+
+@router.get("/titanic/test")
+def get_test_passengers():
+    return None
+
+@router.get("/titanic/survivors")
+def get_survivors():
+    return None
 
 if __name__ == "__main__":
     import uvicorn

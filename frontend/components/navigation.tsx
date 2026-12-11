@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
+  ArrowRight,
   AtSign,
   Home,
   Mail,
   Menu,
   Moon,
+  RotateCw,
   Search,
   Sun,
 } from "lucide-react";
@@ -16,23 +19,6 @@ import { DevToolsMenu } from "@/components/dev-tools-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppStore } from "@/store/app-store";
-
-function BackArrowIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.85}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-5 shrink-0"
-      aria-hidden="true"
-    >
-      <path d="M2 12 11 4v4.5h11v7H11V20L2 12Z" />
-    </svg>
-  );
-}
 
 function YoutubeOutlineIcon() {
   return (
@@ -113,9 +99,7 @@ const MENU_LINKS = [
 ] as const;
 
 export function NavigationHeader() {
-  const pathname = usePathname() || "/";
   const router = useRouter();
-  const showBackButton = pathname !== "/";
 
   const menuOpen = useAppStore((state) => state.menuOpen);
   const toggleMenu = useAppStore((state) => state.toggleMenu);
@@ -126,17 +110,17 @@ export function NavigationHeader() {
   const loggedIn = useAppStore((state) => state.loggedIn);
   const logout = useAppStore((state) => state.logout);
   const clearLoginError = useAppStore((state) => state.clearLoginError);
-  const inAppDepth = useAppStore((state) => state.inAppDepth);
-  const incrementDepth = useAppStore((state) => state.incrementDepth);
-  const decrementDepth = useAppStore((state) => state.decrementDepth);
 
   function handleBack() {
-    if (inAppDepth > 0) {
-      decrementDepth();
-      router.back();
-      return;
-    }
-    router.push("/");
+    router.back();
+  }
+
+  function handleForward() {
+    router.forward();
+  }
+
+  function handleRefresh() {
+    window.location.reload();
   }
 
   return (
@@ -157,35 +141,61 @@ export function NavigationHeader() {
         >
           <Menu className="size-5" aria-hidden="true" />
         </Button>
-        <div className="flex items-center">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="lg"
+            nativeButton={false}
             className="gap-2 px-3 text-base font-semibold whitespace-nowrap"
-            render={
-              <Link
-                href="/"
-                onClick={() => {
-                  if (pathname !== "/") incrementDepth();
-                }}
-              />
-            }
+            render={<Link href="/" />}
           >
             <Home className="size-6 shrink-0" aria-hidden="true" />
             Tweek
           </Button>
-          {showBackButton && (
+          <div className="flex items-center gap-0.5">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              aria-label="이전 화면으로"
+              aria-label="뒤로 가기"
               onClick={handleBack}
-              className="-ml-1"
+              className="rounded-full"
             >
-              <BackArrowIcon />
+              <ArrowLeft
+                className="size-[18px]"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             </Button>
-          )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="앞으로 가기"
+              onClick={handleForward}
+              className="rounded-full"
+            >
+              <ArrowRight
+                className="size-[18px]"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="새로고침"
+              onClick={handleRefresh}
+              className="rounded-full"
+            >
+              <RotateCw
+                className="size-[18px]"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -234,16 +244,9 @@ export function NavigationHeader() {
           <Button
             variant="outline"
             size="sm"
+            nativeButton={false}
             className="border-foreground/70 px-4"
-            render={
-              <Link
-                href="/login"
-                onClick={() => {
-                  clearLoginError();
-                  if (pathname !== "/login") incrementDepth();
-                }}
-              />
-            }
+            render={<Link href="/login" onClick={clearLoginError} />}
           >
             로그인
           </Button>

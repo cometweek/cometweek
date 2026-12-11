@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { Ship } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  DATA_SUMMARY,
   useTitanicStore,
   type CabinClass,
   type Gender,
@@ -42,9 +44,17 @@ const MODEL_SCORES = [
   { name: "KNN", accuracy: 75 },
 ] as const;
 
+const SUMMARY_CARD_ROUTES: Partial<
+  Record<(typeof DATA_SUMMARY)[number]["key"], string>
+> = {
+  count: "/titanic/train-data",
+  test_count: "/titanic/test-data",
+  survivor_count: "/titanic/survivors",
+};
+
 export function TitanicDashboard() {
   const activeStep = useTitanicStore((state) => state.activeStep);
-  const summaryStats = useTitanicStore((state) => state.summaryStats);
+  const summary = useTitanicStore((state) => state.summary);
   const statsLoading = useTitanicStore((state) => state.statsLoading);
   const statsError = useTitanicStore((state) => state.statsError);
   const gender = useTitanicStore((state) => state.gender);
@@ -117,18 +127,50 @@ export function TitanicDashboard() {
         </nav>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {summaryStats.map(({ label, value }) => (
-            <Card
-              key={label}
-              size="sm"
-              className="justify-between border border-border bg-background/60 p-3.5 ring-0"
-            >
-              <span className="text-xs text-muted-foreground">{label}</span>
-              <strong className="mt-2 text-2xl font-bold tracking-tight">
-                {statsLoading ? "..." : value}
-              </strong>
-            </Card>
-          ))}
+          {DATA_SUMMARY.map(({ label, key, unit }) => {
+            const valueText = statsLoading
+              ? "..."
+              : summary
+                ? `${summary[key]}${unit}`
+                : 0;
+            const href = SUMMARY_CARD_ROUTES[key];
+
+            if (href) {
+              return (
+                <Link
+                  key={key}
+                  href={href}
+                  aria-label={`${label} 상세 페이지로 이동`}
+                  className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Card
+                    size="sm"
+                    className="h-full justify-between border border-border bg-background/60 p-3.5 ring-0 transition-colors hover:border-foreground/40 hover:bg-muted/40"
+                  >
+                    <span className="text-xs text-muted-foreground">
+                      {label}
+                    </span>
+                    <strong className="mt-2 text-2xl font-bold tracking-tight">
+                      {valueText}
+                    </strong>
+                  </Card>
+                </Link>
+              );
+            }
+
+            return (
+              <Card
+                key={key}
+                size="sm"
+                className="justify-between border border-border bg-background/60 p-3.5 ring-0"
+              >
+                <span className="text-xs text-muted-foreground">{label}</span>
+                <strong className="mt-2 text-2xl font-bold tracking-tight">
+                  {valueText}
+                </strong>
+              </Card>
+            );
+          })}
         </div>
 
         {statsError && (

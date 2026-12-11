@@ -1,28 +1,28 @@
 import { create } from "zustand";
 import { buildApiUrl } from "@/lib/api";
 
-export type SummaryStat = {
-  label: string;
-  value: string | number;
-};
+export const DATA_SUMMARY = [
+  { label: "학습 데이터", key: "count", unit: "명" },
+  { label: "테스트 데이터", key: "test_count", unit: "명" },
+  { label: "학습 데이터 생존자", key: "survivor_count", unit: "명" },
+  { label: "학습 데이터 생존율", key: "survival_rate", unit: "%" },
+] as const;
+
+export type TitanicSummary = Record<
+  (typeof DATA_SUMMARY)[number]["key"],
+  number
+>;
 
 export type Gender = "여성" | "남성";
 export type CabinClass = "1등석" | "2등석" | "3등석";
 
-type TitanicPayload = {
-  summary_stats?: SummaryStat[];
-  "데이터 길이"?: number;
-  "테스트 데이터"?: number;
-  "학습 데이터 생존자"?: number;
-  "학습 데이터 생존율"?: number;
-};
-
-const DEFAULT_SUMMARY_STATS: SummaryStat[] = [
-  { label: "학습 데이터", value: 0 },
-  { label: "테스트 데이터", value: 0 },
-  { label: "학습 데이터 생존자", value: 0 },
-  { label: "학습 데이터 생존율", value: 0 },
-];
+function isTitanicSummary(value: unknown): value is TitanicSummary {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return DATA_SUMMARY.every(({ key }) => typeof record[key] === "number");
+}
 
 function predictDummySurvival(
   gender: Gender,
@@ -39,7 +39,7 @@ function predictDummySurvival(
 
 type TitanicState = {
   activeStep: number;
-  summaryStats: SummaryStat[];
+  summary: TitanicSummary | null;
   statsLoading: boolean;
   statsError: string | null;
   gender: Gender;
@@ -56,7 +56,7 @@ type TitanicState = {
 
 export const useTitanicStore = create<TitanicState>((set, get) => ({
   activeStep: 0,
-  summaryStats: DEFAULT_SUMMARY_STATS,
+  summary: null,
   statsLoading: true,
   statsError: null,
   gender: "여성",
@@ -82,44 +82,17 @@ export const useTitanicStore = create<TitanicState>((set, get) => ({
       if (!response.ok) {
         throw new Error("타이타닉 데이터 요청 실패");
       }
-      const data: TitanicPayload = await response.json();
-      if (Array.isArray(data.summary_stats) && data.summary_stats.length > 0) {
-        set({ summaryStats: data.summary_stats });
-      } else if (typeof data["데이터 길이"] === "number") {
-        set({
-          summaryStats: [
-            { label: "학습 데이터", value: `${data["데이터 길이"]}명` },
-            {
-              label: "테스트 데이터",
-              value:
-                typeof data["테스트 데이터"] === "number"
-                  ? `${data["테스트 데이터"]}명`
-                  : 0,
-            },
-            {
-              label: "학습 데이터 생존자",
-              value:
-                typeof data["학습 데이터 생존자"] === "number"
-                  ? `${data["학습 데이터 생존자"]}명`
-                  : 0,
-            },
-            {
-              label: "학습 데이터 생존율",
-              value:
-                typeof data["학습 데이터 생존율"] === "number"
-                  ? `${data["학습 데이터 생존율"]}%`
-                  : 0,
-            },
-          ],
-        });
-      } else {
+      const data: unknown = await response.json();
+      if (!isTitanicSummary(data)) {
         throw new Error("잘못된 응답 형식");
       }
+      set({ summary: data });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         return;
       }
       set({
+        summary: null,
         statsError: "백엔드에서 타이타닉 요약 데이터를 불러오지 못했습니다.",
       });
     } finally {

@@ -1,4 +1,7 @@
-fastapi==0.165.0
-uvicorn==0.55.0
-supabase==2.34.1
-python-dotenv==1.2.4
+fastapi
+uvicorn
+supabase
+python-dotenv
+scikit-learn
+pandas
+seaborn

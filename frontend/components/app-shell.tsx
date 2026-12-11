@@ -18,7 +18,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setItemThreeSelected = useAppStore(
     (state) => state.setItemThreeSelected
   );
-  const incrementDepth = useAppStore((state) => state.incrementDepth);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -41,10 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <li>
                     <Link
                       href="/titanic"
-                      onClick={() => {
-                        setItemThreeSelected(false);
-                        incrementDepth();
-                      }}
+                      onClick={() => setItemThreeSelected(false)}
                       className="flex w-full items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-left text-[15px] font-medium whitespace-nowrap text-foreground/85 transition-colors hover:bg-muted/60 hover:text-foreground"
                     >
                       <Image
@@ -60,10 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <li>
                     <Link
                       href="/saju"
-                      onClick={() => {
-                        setItemThreeSelected(false);
-                        incrementDepth();
-                      }}
+                      onClick={() => setItemThreeSelected(false)}
                       className="flex w-full items-center justify-start gap-2.5 rounded-lg px-2.5 py-2.5 text-left text-[15px] font-medium whitespace-nowrap text-foreground/85 transition-colors hover:bg-muted/60 hover:text-foreground"
                     >
                       <Image

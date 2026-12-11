@@ -11,6 +11,10 @@ const geist = Geist({
 
 export const metadata: Metadata = {
   title: "ComeTweek",
+  icons: {
+    icon: "/logo/favifon.ico",
+    shortcut: "/logo/favifon.ico",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

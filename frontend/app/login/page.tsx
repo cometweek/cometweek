@@ -27,6 +27,7 @@ export default function LoginPage() {
         <Button
           variant="ghost"
           size="sm"
+          nativeButton={false}
           className="w-fit"
           render={<Link href="/" onClick={clearLoginError} />}
         >

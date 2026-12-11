@@ -17,7 +17,6 @@ type AppState = {
   searchQuery: string;
   itemThreeSelected: boolean;
   dateValue: string;
-  inAppDepth: number;
   login: (credentials: { email: string; password: string }) => Promise<boolean>;
   logout: () => void;
   clearLoginError: () => void;
@@ -27,8 +26,6 @@ type AppState = {
   setSearchQuery: (query: string) => void;
   setItemThreeSelected: (selected: boolean) => void;
   setDateValue: (value: string) => void;
-  incrementDepth: () => void;
-  decrementDepth: () => void;
 };
 
 export const useAppStore = create<AppState>((set) => ({
@@ -41,7 +38,6 @@ export const useAppStore = create<AppState>((set) => ({
   searchQuery: "",
   itemThreeSelected: false,
   dateValue: "",
-  inAppDepth: 0,
 
   login: async (credentials) => {
     set({ loginError: null, loggingIn: true });
@@ -78,7 +74,4 @@ export const useAppStore = create<AppState>((set) => ({
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   setItemThreeSelected: (itemThreeSelected) => set({ itemThreeSelected }),
   setDateValue: (dateValue) => set({ dateValue }),
-  incrementDepth: () => set((state) => ({ inAppDepth: state.inAppDepth + 1 })),
-  decrementDepth: () =>
-    set((state) => ({ inAppDepth: Math.max(0, state.inAppDepth - 1) })),
 }));
