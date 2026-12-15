@@ -24,6 +24,69 @@ function isTitanicSummary(value: unknown): value is TitanicSummary {
   return DATA_SUMMARY.every(({ key }) => typeof record[key] === "number");
 }
 
+export type HandlingOption = {
+  value: string;
+  label: string;
+};
+
+export type FeatureProfile = {
+  feature_name: string;
+  label_ko: string;
+  data_type: string;
+  scale: string;
+  missing_count: number;
+  outlier_count: number | null;
+  default_used: boolean;
+  default_method: string;
+  handling_options: HandlingOption[];
+};
+
+export type FeatureSelection = {
+  is_used: boolean;
+  method: string;
+};
+
+export type FeatureGroup = "base" | "derived";
+
+type FeatureGroupState = {
+  profiles: FeatureProfile[];
+  loading: boolean;
+  error: string | null;
+};
+
+const FEATURE_GROUP_PATHS: Record<FeatureGroup, string> = {
+  base: "/titanic/features",
+  derived: "/titanic/derived-features",
+};
+
+function isHandlingOption(value: unknown): value is HandlingOption {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return typeof record.value === "string" && typeof record.label === "string";
+}
+
+function isFeatureProfile(value: unknown): value is FeatureProfile {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.feature_name === "string" &&
+    typeof record.label_ko === "string" &&
+    typeof record.data_type === "string" &&
+    typeof record.scale === "string" &&
+    typeof record.missing_count === "number" &&
+    (typeof record.outlier_count === "number" ||
+      record.outlier_count === null) &&
+    typeof record.default_used === "boolean" &&
+    typeof record.default_method === "string" &&
+    Array.isArray(record.handling_options) &&
+    record.handling_options.every(isHandlingOption)
+  );
+}
+
 function predictDummySurvival(
   gender: Gender,
   age: number,
@@ -52,6 +115,11 @@ type TitanicState = {
   setCabinClass: (cabinClass: CabinClass) => void;
   predict: () => void;
   fetchStats: (signal?: AbortSignal) => Promise<void>;
+  featureGroups: Record<FeatureGroup, FeatureGroupState>;
+  featureSelections: Record<string, FeatureSelection>;
+  fetchFeatures: (group: FeatureGroup, signal?: AbortSignal) => Promise<void>;
+  setFeatureUsed: (featureName: string, isUsed: boolean) => void;
+  setFeatureMethod: (featureName: string, method: string) => void;
 };
 
 export const useTitanicStore = create<TitanicState>((set, get) => ({
@@ -100,5 +168,80 @@ export const useTitanicStore = create<TitanicState>((set, get) => ({
         set({ statsLoading: false });
       }
     }
+  },
+
+  featureGroups: {
+    base: { profiles: [], loading: false, error: null },
+    derived: { profiles: [], loading: false, error: null },
+  },
+  featureSelections: {},
+
+  fetchFeatures: async (group, signal) => {
+    const setGroup = (patch: Partial<FeatureGroupState>) =>
+      set({
+        featureGroups: {
+          ...get().featureGroups,
+          [group]: { ...get().featureGroups[group], ...patch },
+        },
+      });
+
+    setGroup({ loading: true, error: null });
+    try {
+      const response = await fetch(buildApiUrl(FEATURE_GROUP_PATHS[group]), {
+        signal,
+      });
+      if (!response.ok) {
+        throw new Error("타이타닉 피처 데이터 요청 실패");
+      }
+      const data: unknown = await response.json();
+      if (!Array.isArray(data) || !data.every(isFeatureProfile)) {
+        throw new Error("잘못된 응답 형식");
+      }
+      const defaultSelections: Record<string, FeatureSelection> = {};
+      for (const profile of data) {
+        defaultSelections[profile.feature_name] = {
+          is_used: profile.default_used,
+          method: profile.default_method,
+        };
+      }
+      setGroup({ profiles: data });
+      set({
+        featureSelections: { ...defaultSelections, ...get().featureSelections },
+      });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+      setGroup({
+        profiles: [],
+        error: "백엔드에서 타이타닉 피처 데이터를 불러오지 못했습니다.",
+      });
+    } finally {
+      if (!signal?.aborted) {
+        setGroup({ loading: false });
+      }
+    }
+  },
+
+  setFeatureUsed: (featureName, isUsed) => {
+    const current = get().featureSelections[featureName];
+    if (!current) return;
+    set({
+      featureSelections: {
+        ...get().featureSelections,
+        [featureName]: { ...current, is_used: isUsed },
+      },
+    });
+  },
+
+  setFeatureMethod: (featureName, method) => {
+    const current = get().featureSelections[featureName];
+    if (!current) return;
+    set({
+      featureSelections: {
+        ...get().featureSelections,
+        [featureName]: { ...current, method },
+      },
+    });
   },
 }));

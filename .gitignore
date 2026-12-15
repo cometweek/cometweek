@@ -11,3 +11,4 @@ frontend/.next/
 frontend/out/
 **/__pycache__/
 *.pyc
+vault/

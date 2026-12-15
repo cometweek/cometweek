@@ -29,6 +29,7 @@ import {
   type CabinClass,
   type Gender,
 } from "@/store/titanic-store";
+import { TitanicFeatureTable } from "@/components/titanic-feature-table";
 
 const PIPELINE_STEPS = [
   "1. 데이터 탐색",
@@ -177,6 +178,21 @@ export function TitanicDashboard() {
           <p role="alert" className="text-xs text-destructive">
             {statsError}
           </p>
+        )}
+
+        {activeStep === 1 && (
+          <>
+            <TitanicFeatureTable
+              group="base"
+              title="피처 엔지니어링"
+              description="학습 데이터 기준 · 아웃라이어는 IQR 1.5배 기준 (비율 척도만)"
+            />
+            <TitanicFeatureTable
+              group="derived"
+              title="파생 피처"
+              description="이름 · 나이 · 운임에서 만든 피처 · 운임 밴드는 학습 데이터 운임 3분위 기준"
+            />
+          </>
         )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

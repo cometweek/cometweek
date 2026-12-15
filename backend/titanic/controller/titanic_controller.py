@@ -1,14 +1,32 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
-from ..service.titanic_service import TitanicService
+from ..model.feature_profile import FeatureProfile
+from ..service.extract_service import ExtractService, TitanicDataError
 
 router = APIRouter()
-titanic_service = TitanicService()
+extract_service = ExtractService()
 
 
 @router.get("/titanic")
 def get_titanic() -> dict[str, int | float]:
-    return TitanicService().extract_train_data()
+    try:
+        return extract_service.get_titanic_summary()
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+
+@router.get("/titanic/features")
+def get_feature_profiles() -> list[FeatureProfile]:
+    try:
+        return extract_service.get_feature_profiles()
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+
+@router.get("/titanic/derived-features")
+def get_derived_feature_profiles() -> list[FeatureProfile]:
+    try:
+        return extract_service.get_derived_feature_profiles()
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
 
 @router.get("/titanic/train")
 def get_train_passengers():

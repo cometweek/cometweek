@@ -15,6 +15,11 @@ try:
 except ImportError:
     from backend.titanic.controller.titanic_controller import router as titanic_router
 
+try:
+    from launcher.feature.controller.feature_controller import router as feature_router
+except ImportError:
+    from backend.launcher.feature.controller.feature_controller import router as feature_router
+
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
@@ -50,6 +55,7 @@ app.add_middleware(
     #리스트(배열, array)
 )
 app.include_router(titanic_router)
+app.include_router(feature_router)
 
 
 @app.get("/")

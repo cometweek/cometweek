@@ -15,6 +15,7 @@ import {
   Sun,
 } from "lucide-react";
 import { AiToolsMenu } from "@/components/ai-tools-menu";
+import { AppLauncher } from "@/components/app-launcher";
 import { DevToolsMenu } from "@/components/dev-tools-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -107,9 +108,6 @@ export function NavigationHeader() {
   const setSearchQuery = useAppStore((state) => state.setSearchQuery);
   const darkMode = useAppStore((state) => state.darkMode);
   const toggleDarkMode = useAppStore((state) => state.toggleDarkMode);
-  const loggedIn = useAppStore((state) => state.loggedIn);
-  const logout = useAppStore((state) => state.logout);
-  const clearLoginError = useAppStore((state) => state.clearLoginError);
 
   function handleBack() {
     router.back();
@@ -124,8 +122,8 @@ export function NavigationHeader() {
   }
 
   return (
-    <header className="grid grid-cols-1 items-center gap-3 border-b border-border px-6 py-3 md:grid-cols-[1fr_minmax(240px,420px)_1fr]">
-      <div className="flex min-w-0 items-center gap-2">
+    <header className="grid grid-cols-1 items-center gap-[18px] border-b border-border px-6 py-[18px] md:grid-cols-[1fr_minmax(240px,420px)_1fr]">
+      <div className="flex min-w-0 items-center gap-3">
         <Button
           type="button"
           variant="ghost"
@@ -135,21 +133,21 @@ export function NavigationHeader() {
           onClick={toggleMenu}
           className={
             menuOpen
-              ? "border border-foreground/70 bg-muted/70"
-              : "border border-transparent"
+              ? "size-12 border border-foreground/70 bg-muted/70"
+              : "size-12 border border-transparent"
           }
         >
-          <Menu className="size-5" aria-hidden="true" />
+          <Menu className="size-[30px]" aria-hidden="true" />
         </Button>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <Button
             variant="ghost"
             size="lg"
             nativeButton={false}
-            className="gap-2 px-3 text-base font-semibold whitespace-nowrap"
+            className="h-[54px] gap-3 px-[18px] text-2xl font-semibold whitespace-nowrap"
             render={<Link href="/" />}
           >
-            <Home className="size-6 shrink-0" aria-hidden="true" />
+            <Home className="size-9 shrink-0" aria-hidden="true" />
             Tweek
           </Button>
           <div className="flex items-center gap-0.5">
@@ -201,7 +199,7 @@ export function NavigationHeader() {
 
       <div className="relative w-full">
         <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-[18px] size-6 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
         <Input
@@ -210,7 +208,7 @@ export function NavigationHeader() {
           aria-label="search"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
-          className="h-9 rounded-full border-foreground/70 pl-9"
+          className="h-[54px] rounded-full border-foreground/70 pl-[54px] text-[21px] md:text-[21px]"
         />
       </div>
 
@@ -230,27 +228,7 @@ export function NavigationHeader() {
             <Moon className="size-4" aria-hidden="true" />
           )}
         </Button>
-        {loggedIn ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="border-foreground/70 px-4"
-            onClick={logout}
-          >
-            로그아웃
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            className="border-foreground/70 px-4"
-            render={<Link href="/login" onClick={clearLoginError} />}
-          >
-            로그인
-          </Button>
-        )}
+        <AppLauncher />
         <Button
           type="button"
           variant="outline"

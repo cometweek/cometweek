@@ -5,3 +5,5 @@ python-dotenv
 scikit-learn
 pandas
 seaborn
+python-multipart
+xgboost
