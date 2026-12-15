@@ -3,7 +3,7 @@ import re
 import statistics
 from pathlib import Path
 
-from ..model.titanic_model import Passenger
+from ..model.titanic_model import TitanicModel
 from ..model.feature_profile import FeatureProfile, HandlingOption
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -48,7 +48,7 @@ DERIVED_FEATURE_METADATA = [
     ("FareBand", "운임 밴드", "순서", True, "keep", ["keep", "one_hot_encode", "drop"]),
 ]
 
-# Same title pattern as Passenger.encode_title
+# Title text between comma and period, as in TitanicModel.encode_title
 TITLE_PATTERN = re.compile(r",\s*([^\.,]+)\.")
 
 
@@ -65,6 +65,16 @@ def _read_csv(csv_path: Path) -> list[dict[str, str]]:
         raise TitanicDataError(f"{csv_path.name} 파일을 찾을 수 없습니다.") from error
     except (OSError, UnicodeDecodeError, csv.Error) as error:
         raise TitanicDataError(f"{csv_path.name} 파일을 읽을 수 없습니다: {error}") from error
+
+
+def read_csv(file_name: str) -> list[dict[str, str]]:
+    """Read a CSV file in the titanic data directory by file name."""
+    return _read_csv(DATA_DIR / file_name)
+
+
+def read_train() -> list[dict[str, str]]:
+    """Read train.csv rows."""
+    return _read_csv(TRAIN_CSV_PATH)
 
 
 def _infer_data_type(values: list[str]) -> str:
@@ -171,32 +181,26 @@ class ExtractService:
         ]
 
     def get_derived_feature_profiles(self) -> list[FeatureProfile]:
-        """Derive Title, AgeGroup, and FareBand from train.csv with Passenger encoders and profile them."""
+        """Derive Title, AgeGroup, and FareBand from train.csv with TitanicModel encoders and profile them."""
         train_data = self.extract_train_data([])
 
-        # float() failures, negative Age/Fare in Passenger encoders, and too few fares
-        # for statistics.quantiles (StatisticsError) all surface as ValueError.
+        # Missing columns (KeyError) and non-numeric values (ValueError) in
+        # TitanicModel.from_row or its encoders are reported as data errors.
         try:
-            fares = [float(row["Fare"]) for row in train_data if str(row.get("Fare", "")).strip()]
-            fare_lower_bound, fare_upper_bound = statistics.quantiles(fares, n=3, method="inclusive")
-
             derived_values: dict[str, list[str]] = {"Title": [], "AgeGroup": [], "FareBand": []}
             for row in train_data:
+                passenger = TitanicModel.from_row(row)
+
                 title_match = TITLE_PATTERN.search(str(row.get("Name", "")))
                 derived_values["Title"].append(title_match.group(1).strip() if title_match else "")
 
+                # Missing Age/Fare stay "" so missing_count reflects the raw data.
                 age_text = str(row.get("Age", "")).strip()
-                derived_values["AgeGroup"].append(
-                    str(Passenger(age=float(age_text)).encode_age()) if age_text else ""
-                )
+                derived_values["AgeGroup"].append(str(passenger.encode_age()) if age_text else "")
 
                 fare_text = str(row.get("Fare", "")).strip()
-                derived_values["FareBand"].append(
-                    str(Passenger(fare=float(fare_text)).encode_fare(fare_lower_bound, fare_upper_bound))
-                    if fare_text
-                    else ""
-                )
-        except ValueError as error:
+                derived_values["FareBand"].append(str(passenger.encode_fare()) if fare_text else "")
+        except (KeyError, ValueError) as error:
             raise TitanicDataError(f"파생 피처를 만들 수 없습니다: {error}") from error
 
         return [
