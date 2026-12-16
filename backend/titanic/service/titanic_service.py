@@ -3,6 +3,7 @@ import csv
 
 import pandas as pd
 
+from ..model.model_score import ModelScore
 from ..model.titanic_model import TitanicModel
 from .extract_service import read_train, read_csv
 
@@ -89,6 +90,17 @@ class TitanicService:
             strategy.name: float(strategy.execute(self.train, self.label))
             for strategy in strategies
         }
+
+    def get_model_scores(self) -> list[ModelScore]:
+        """Score every registered strategy and rank them by accuracy."""
+        self.preprocess()
+        scores = self.learning()
+
+        ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+        return [
+            ModelScore(rank=rank, model_name=name, accuracy=round(accuracy, 4))
+            for rank, (name, accuracy) in enumerate(ranked, start=1)
+        ]
 
     def postprocessing(
         self, strategy: LearningStrategy | None = None

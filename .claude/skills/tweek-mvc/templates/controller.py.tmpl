@@ -1,0 +1,37 @@
+from fastapi import APIRouter, HTTPException
+
+# [ML] begin: response model import
+from ..model.{{domain}}_model import ModelScore
+# [ML] end
+from ..service.{{domain}}_service import {{Domain}}DataError, {{Domain}}Service
+
+router = APIRouter()
+{{domain}}_service = {{Domain}}Service()
+
+
+@router.get("/{{domain}}")
+def get_{{domain}}() -> dict[str, int | float]:
+    try:
+        return {{domain}}_service.get_{{domain}}_summary()
+    except {{Domain}}DataError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+# [ML] begin: cross-validation ranking of every registered strategy
+
+
+@router.get("/{{domain}}/model-scores")
+def get_model_scores() -> list[ModelScore]:
+    # The ML pipeline keeps state, so each request uses its own Service.
+    try:
+        return {{Domain}}Service().get_model_scores()
+    except {{Domain}}DataError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+# [ML] end
+
+
+if __name__ == "__main__":
+    import uvicorn
+    from fastapi import FastAPI
+
+    app = FastAPI()
+    app.include_router(router)
+    uvicorn.run(app, host="127.0.0.1", port=8000)

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Grip, LogIn, LogOut } from "lucide-react";
+import { Grip, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -13,9 +13,58 @@ import {
 } from "@/components/ui/popover";
 import { useAppStore } from "@/store/app-store";
 
+function PersonFilledIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className="size-6 shrink-0"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="7.5" r="4" />
+      <path d="M4.5 20a7.5 7 0 0 1 15 0Z" />
+    </svg>
+  );
+}
+
+function ChartTrendIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-6 shrink-0"
+      aria-hidden="true"
+    >
+      <path d="M3 3v15a3 3 0 0 0 3 3h15" />
+      <path d="M7.5 18v-6M11.5 18v-8M15.5 18v-5.5M19.5 18v-8.5" />
+      <path d="M7.5 9.5 11.5 5.5 15.5 8.5 20.5 3.5" />
+    </svg>
+  );
+}
+
 const LAUNCHER_PAGES = [
-  { name: "피처 추출", href: "/feature-extraction", iconSrc: "/assets/titanic-icon.png" },
-  { name: "사주", href: "/saju", iconSrc: "/assets/saju-icon.png" },
+  {
+    name: "피처 추출",
+    href: "/feature-extraction",
+    icon: <ChartTrendIcon />,
+  },
+  {
+    name: "사주",
+    href: "/saju",
+    icon: (
+      <Image
+        src="/assets/saju-icon.png"
+        alt=""
+        width={28}
+        height={28}
+        className="size-7 object-contain dark:brightness-0 dark:invert"
+      />
+    ),
+  },
 ] as const;
 
 export function AppLauncher() {
@@ -38,11 +87,11 @@ export function AppLauncher() {
             variant="outline"
             size="icon"
             aria-label="페이지 런처"
-            className="border-border bg-background text-foreground hover:bg-muted data-popup-open:bg-muted"
+            className="size-11 border-border bg-background text-foreground hover:bg-muted data-popup-open:bg-muted"
           />
         }
       >
-        <Grip className="size-4" aria-hidden="true" />
+        <Grip className="size-6" aria-hidden="true" />
       </PopoverTrigger>
 
       <PopoverContent
@@ -80,28 +129,20 @@ export function AppLauncher() {
                 className={itemClassName}
               >
                 <span className={iconClassName}>
-                  <LogIn className="size-5" aria-hidden="true" />
+                  <PersonFilledIcon />
                 </span>
                 <span>로그인</span>
               </Link>
             )}
           </li>
-          {LAUNCHER_PAGES.map(({ name, href, iconSrc }) => (
+          {LAUNCHER_PAGES.map(({ name, href, icon }) => (
             <li key={href}>
               <Link
                 href={href}
                 onClick={() => setOpen(false)}
                 className={itemClassName}
               >
-                <span className={iconClassName}>
-                  <Image
-                    src={iconSrc}
-                    alt=""
-                    width={28}
-                    height={28}
-                    className="size-7 object-contain dark:brightness-0 dark:invert"
-                  />
-                </span>
+                <span className={iconClassName}>{icon}</span>
                 <span>{name}</span>
               </Link>
             </li>

@@ -6,3 +6,5 @@ scikit-learn
 pandas
 python-multipart
 xgboost-cpu
+openpyxl
+xlrd

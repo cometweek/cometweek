@@ -1,0 +1,53 @@
+from dataclasses import dataclass
+from typing import ClassVar, Mapping
+# [ML] begin: response model import
+
+from pydantic import BaseModel
+# [ML] end
+
+
+def _is_missing(value) -> bool:
+    """Detect missing CSV values: None, blank strings, and NaN."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    return value != value  # NaN is the only value not equal to itself
+
+
+@dataclass
+class {{Domain}}Model:
+    """One row of {{file_name}} with English snake_case fields."""
+
+    # [ML] begin: feature list shared by the Service and the strategies
+    FEATURE_COLUMNS: ClassVar[list[str]] = [
+        {{feature_columns}}
+    ]
+
+    # [ML] end
+    {{fields}}
+
+    @classmethod
+    def from_row(cls, row: Mapping) -> "{{Domain}}Model":
+        """Convert a CSV row (original column names) to a model."""
+        return cls(
+            {{from_row_mapping}}
+        )
+    # [ML] begin: fixed encoding rules (no statistics learned from the data)
+
+    {{encoders}}
+
+    def to_features(self) -> dict[str, int]:
+        """Return the features listed in FEATURE_COLUMNS, in the same order."""
+        return {
+            {{to_features_mapping}}
+        }
+
+
+class ModelScore(BaseModel):
+    """One ranked cross-validation result returned by GET /{{domain}}/model-scores."""
+
+    rank: int
+    model_name: str
+    accuracy: float
+# [ML] end

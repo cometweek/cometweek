@@ -122,7 +122,7 @@ export function NavigationHeader() {
   }
 
   return (
-    <header className="grid grid-cols-1 items-center gap-[18px] border-b border-border px-6 py-[18px] md:grid-cols-[1fr_minmax(240px,420px)_1fr]">
+    <header className="sticky top-0 z-40 grid grid-cols-1 items-center gap-[18px] border-b border-border bg-background px-6 py-[18px] md:grid-cols-[1fr_minmax(240px,420px)_1fr]">
       <div className="flex min-w-0 items-center gap-3">
         <Button
           type="button"
@@ -220,23 +220,15 @@ export function NavigationHeader() {
           aria-label={darkMode ? "라이트 모드로 전환" : "다크 모드로 전환"}
           aria-pressed={darkMode}
           onClick={toggleDarkMode}
-          className="border-border bg-background text-foreground hover:bg-muted"
+          className="size-11 border-border bg-background text-foreground hover:bg-muted"
         >
           {darkMode ? (
-            <Sun className="size-4" aria-hidden="true" />
+            <Sun className="size-6" aria-hidden="true" />
           ) : (
-            <Moon className="size-4" aria-hidden="true" />
+            <Moon className="size-6" aria-hidden="true" />
           )}
         </Button>
         <AppLauncher />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="border-foreground/70 px-4"
-        >
-          Button
-        </Button>
       </div>
     </header>
   );

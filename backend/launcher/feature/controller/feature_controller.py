@@ -16,6 +16,8 @@ def upload_data_file(file: UploadFile = File(...)) -> UploadedFileResponse:
         return feature_service.save_data_file(file.filename, file.file)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     except OSError as exc:
         raise HTTPException(status_code=500, detail="파일을 저장하지 못했습니다.") from exc
         

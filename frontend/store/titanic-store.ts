@@ -13,8 +13,30 @@ export type TitanicSummary = Record<
   number
 >;
 
-export type Gender = "여성" | "남성";
-export type CabinClass = "1등석" | "2등석" | "3등석";
+export type Gender = "female" | "male";
+export type Pclass = 1 | 2 | 3;
+
+export type PredictRequest = {
+  gender: Gender;
+  age: number;
+  pclass: Pclass;
+};
+
+export type PredictResponse = {
+  survived: boolean;
+  model_name: string;
+};
+
+function isPredictResponse(value: unknown): value is PredictResponse {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.survived === "boolean" &&
+    typeof record.model_name === "string"
+  );
+}
 
 function isTitanicSummary(value: unknown): value is TitanicSummary {
   if (typeof value !== "object" || value === null) {
@@ -40,6 +62,24 @@ export type FeatureProfile = {
   default_method: string;
   handling_options: HandlingOption[];
 };
+
+export type ModelScore = {
+  rank: number;
+  model_name: string;
+  accuracy: number;
+};
+
+function isModelScore(value: unknown): value is ModelScore {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.rank === "number" &&
+    typeof record.model_name === "string" &&
+    typeof record.accuracy === "number"
+  );
+}
 
 export type FeatureSelection = {
   is_used: boolean;
@@ -87,19 +127,6 @@ function isFeatureProfile(value: unknown): value is FeatureProfile {
   );
 }
 
-function predictDummySurvival(
-  gender: Gender,
-  age: number,
-  cabinClass: CabinClass
-): "생존" | "사망" {
-  let score = 0;
-  if (gender === "여성") score += 2;
-  if (cabinClass === "1등석") score += 2;
-  else if (cabinClass === "2등석") score += 1;
-  if (age <= 14) score += 1;
-  return score >= 2 ? "생존" : "사망";
-}
-
 type TitanicState = {
   activeStep: number;
   summary: TitanicSummary | null;
@@ -107,14 +134,20 @@ type TitanicState = {
   statsError: string | null;
   gender: Gender;
   age: string;
-  cabinClass: CabinClass;
-  prediction: "생존" | "사망";
+  pclass: Pclass;
+  prediction: PredictResponse | null;
+  predicting: boolean;
+  predictError: string | null;
   setActiveStep: (step: number) => void;
   setGender: (gender: Gender) => void;
   setAge: (age: string) => void;
-  setCabinClass: (cabinClass: CabinClass) => void;
-  predict: () => void;
+  setPclass: (pclass: Pclass) => void;
+  predict: () => Promise<void>;
   fetchStats: (signal?: AbortSignal) => Promise<void>;
+  modelScores: ModelScore[];
+  modelScoresLoading: boolean;
+  modelScoresError: string | null;
+  fetchModelScores: (signal?: AbortSignal) => Promise<void>;
   featureGroups: Record<FeatureGroup, FeatureGroupState>;
   featureSelections: Record<string, FeatureSelection>;
   fetchFeatures: (group: FeatureGroup, signal?: AbortSignal) => Promise<void>;
@@ -127,20 +160,45 @@ export const useTitanicStore = create<TitanicState>((set, get) => ({
   summary: null,
   statsLoading: true,
   statsError: null,
-  gender: "여성",
+  gender: "female",
   age: "25",
-  cabinClass: "1등석",
-  prediction: "생존",
+  pclass: 1,
+  prediction: null,
+  predicting: false,
+  predictError: null,
 
   setActiveStep: (activeStep) => set({ activeStep }),
   setGender: (gender) => set({ gender }),
   setAge: (age) => set({ age }),
-  setCabinClass: (cabinClass) => set({ cabinClass }),
+  setPclass: (pclass) => set({ pclass }),
 
-  predict: () => {
-    const { gender, age, cabinClass } = get();
-    const parsedAge = Number(age) || 0;
-    set({ prediction: predictDummySurvival(gender, parsedAge, cabinClass) });
+  predict: async () => {
+    const { gender, age, pclass } = get();
+    const request: PredictRequest = { gender, age: Number(age), pclass };
+
+    set({ predicting: true, predictError: null, prediction: null });
+    try {
+      const response = await fetch(buildApiUrl("/titanic/predict"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      if (!response.ok) {
+        throw new Error("생존 예측 요청 실패");
+      }
+      const data: unknown = await response.json();
+      if (!isPredictResponse(data)) {
+        throw new Error("잘못된 응답 형식");
+      }
+      set({ prediction: data });
+    } catch {
+      set({
+        prediction: null,
+        predictError: "백엔드에서 생존 예측 결과를 받지 못했습니다. 입력값을 확인해 주세요.",
+      });
+    } finally {
+      set({ predicting: false });
+    }
   },
 
   fetchStats: async (signal) => {
@@ -166,6 +224,39 @@ export const useTitanicStore = create<TitanicState>((set, get) => ({
     } finally {
       if (!signal?.aborted) {
         set({ statsLoading: false });
+      }
+    }
+  },
+
+  modelScores: [],
+  modelScoresLoading: false,
+  modelScoresError: null,
+
+  fetchModelScores: async (signal) => {
+    set({ modelScoresLoading: true, modelScoresError: null });
+    try {
+      const response = await fetch(buildApiUrl("/titanic/model-scores"), {
+        signal,
+      });
+      if (!response.ok) {
+        throw new Error("모델 점수 요청 실패");
+      }
+      const data: unknown = await response.json();
+      if (!Array.isArray(data) || !data.every(isModelScore)) {
+        throw new Error("잘못된 응답 형식");
+      }
+      set({ modelScores: data });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+      set({
+        modelScores: [],
+        modelScoresError: "백엔드에서 모델 점수를 불러오지 못했습니다.",
+      });
+    } finally {
+      if (!signal?.aborted) {
+        set({ modelScoresLoading: false });
       }
     }
   },

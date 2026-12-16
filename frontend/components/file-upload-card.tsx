@@ -18,23 +18,61 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { buildApiUrl } from "@/lib/api";
 
 const ACCEPTED_EXTENSIONS = [".csv", ".xlsx", ".xls"];
+
+/** Preview of the first rows (backend FilePreview). */
+type FilePreview = {
+  row_count: number;
+  column_count: number;
+  columns: string[];
+  rows: string[][];
+};
 
 /** Response of POST /feature/upload (backend UploadedFileResponse). */
 type UploadedFileResponse = {
   file_name: string;
   size_bytes: number;
+  preview: FilePreview;
 };
 
-type UploadStatus = "uploading" | "saved" | "error";
+type UploadStatus = "pending" | "uploading" | "saved" | "error";
 
 type UploadItem = {
   file: File;
   status: UploadStatus;
   message: string | null;
+  result: UploadedFileResponse | null;
 };
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
+}
+
+function isFilePreview(value: unknown): value is FilePreview {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.row_count === "number" &&
+    typeof record.column_count === "number" &&
+    isStringArray(record.columns) &&
+    Array.isArray(record.rows) &&
+    record.rows.every(isStringArray)
+  );
+}
 
 function isUploadedFileResponse(value: unknown): value is UploadedFileResponse {
   if (typeof value !== "object" || value === null) {
@@ -43,8 +81,14 @@ function isUploadedFileResponse(value: unknown): value is UploadedFileResponse {
   const record = value as Record<string, unknown>;
   return (
     typeof record.file_name === "string" &&
-    typeof record.size_bytes === "number"
+    typeof record.size_bytes === "number" &&
+    isFilePreview(record.preview)
   );
+}
+
+function isExcelFile(fileName: string): boolean {
+  const lowerName = fileName.toLowerCase();
+  return lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls");
 }
 
 async function readErrorDetail(response: Response): Promise<string | null> {
@@ -111,11 +155,11 @@ export function FileUploadCard() {
       ...current,
       ...newFiles.map((file) => ({
         file,
-        status: "uploading" as const,
-        message: null,
+        status: "pending" as const,
+        message: "업로드 대기",
+        result: null,
       })),
     ]);
-    newFiles.forEach((file) => void startUpload(file));
   }
 
   function updateItem(target: File, patch: Partial<UploadItem>) {
@@ -132,6 +176,7 @@ export function FileUploadCard() {
       updateItem(file, {
         status: "saved",
         message: `${saved.file_name} 저장 완료`,
+        result: saved,
       });
     } catch (error) {
       updateItem(file, {
@@ -142,6 +187,21 @@ export function FileUploadCard() {
             : "파일 업로드에 실패했습니다.",
       });
     }
+  }
+
+  const uploadTargets = items.filter(
+    ({ status }) => status === "pending" || status === "error"
+  );
+  const uploading = items.some(({ status }) => status === "uploading");
+  const uploadedResults = items.flatMap(({ result }) =>
+    result ? [result] : []
+  );
+
+  function uploadFiles() {
+    uploadTargets.forEach(({ file }) => {
+      updateItem(file, { status: "uploading", message: "업로드 중" });
+      void startUpload(file);
+    });
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
@@ -179,8 +239,8 @@ export function FileUploadCard() {
           피처 추출
         </CardTitle>
         <CardDescription className="text-xs">
-          피처를 추출할 CSV 또는 Excel 데이터 파일을 업로드하세요. 파일을 놓으면 바로
-          서버에 저장됩니다.
+          피처를 추출할 CSV 또는 Excel 데이터 파일을 고른 뒤 업로드를 누르세요. 서버에
+          저장되고 미리보기가 나옵니다.
         </CardDescription>
       </CardHeader>
 
@@ -287,13 +347,68 @@ export function FileUploadCard() {
         <div className="flex items-center justify-end gap-2">
           <Button
             type="button"
+            onClick={uploadFiles}
+            disabled={uploadTargets.length === 0 || uploading}
+          >
+            {uploading ? "업로드 중..." : "업로드"}
+          </Button>
+          <Button
+            type="button"
             variant="outline"
             onClick={resetFiles}
-            disabled={items.length === 0}
+            disabled={items.length === 0 || uploading}
           >
             목록 초기화
           </Button>
         </div>
+
+        {uploadedResults.length > 0 && (
+          <section
+            aria-label="업로드 결과"
+            className="flex flex-col gap-4 rounded-xl border border-border p-4"
+          >
+            <h3 className="text-base font-bold">업로드 결과</h3>
+            {uploadedResults.map(({ file_name, preview }) => (
+              <div key={file_name} className="flex flex-col gap-2">
+                <p className="text-sm font-medium">
+                  {file_name}
+                  <span className="font-normal text-muted-foreground">
+                    {" "}
+                    · {preview.row_count}행 · {preview.column_count}열
+                  </span>
+                </p>
+                <div className="max-h-[440px] overflow-auto rounded-lg border border-border">
+                  <Table>
+                    <TableHeader className="bg-muted">
+                      <TableRow>
+                        {preview.columns.map((column, columnIndex) => (
+                          <TableHead key={columnIndex} className="font-semibold">
+                            {column}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {preview.rows.map((row, rowIndex) => (
+                        <TableRow key={rowIndex}>
+                          {row.map((value, columnIndex) => (
+                            <TableCell key={columnIndex}>{value}</TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {preview.row_count > preview.rows.length
+                    ? `앞 ${preview.rows.length}행만 보여줍니다.`
+                    : `전체 ${preview.row_count}행을 보여줍니다.`}
+                  {isExcelFile(file_name) && " 엑셀은 첫 번째 시트를 읽습니다."}
+                </p>
+              </div>
+            ))}
+          </section>
+        )}
       </CardContent>
     </Card>
   );
