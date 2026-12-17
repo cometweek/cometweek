@@ -164,7 +164,7 @@ export function NavigationHeader() {
                 <span className="absolute -bottom-1 left-2.5 size-2.5 rotate-45 bg-primary" />
               </span>
             </span>
-            Tweek
+            <span className="-ml-5">Tweek</span>
           </Button>
           <div className="ml-2 flex items-center gap-0.5">
             <Button
@@ -246,6 +246,11 @@ export function NavigationHeader() {
         </Button>
         <AppLauncher />
       </div>
+      {menuOpen && (
+        <div className="absolute top-full left-6 z-50 mt-3">
+          <HamburgerMenu />
+        </div>
+      )}
     </header>
   );
 }
