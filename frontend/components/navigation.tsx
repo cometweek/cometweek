@@ -108,6 +108,7 @@ export function NavigationHeader() {
   const setSearchQuery = useAppStore((state) => state.setSearchQuery);
   const darkMode = useAppStore((state) => state.darkMode);
   const toggleDarkMode = useAppStore((state) => state.toggleDarkMode);
+  const loggedIn = useAppStore((state) => state.loggedIn);
 
   function handleBack() {
     router.back();
@@ -145,7 +146,7 @@ export function NavigationHeader() {
             size="lg"
             nativeButton={false}
             className="h-[54px] gap-3 px-[18px] text-2xl font-semibold whitespace-nowrap"
-            render={<Link href="/" />}
+            render={<Link href={loggedIn ? "/admin" : "/"} />}
           >
             <Image
               src="/assets/tweek-icon.png"

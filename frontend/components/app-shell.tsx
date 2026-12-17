@@ -23,6 +23,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    void useAppStore.persist.rehydrate();
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 

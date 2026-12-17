@@ -7,20 +7,23 @@ import { useAppStore } from "@/store/app-store";
 export default function AdminPage() {
   const router = useRouter();
   const loggedIn = useAppStore((state) => state.loggedIn);
+  const authHydrated = useAppStore((state) => state.authHydrated);
 
   useEffect(() => {
-    if (!loggedIn) {
+    if (authHydrated && !loggedIn) {
       router.replace("/login");
     }
-  }, [loggedIn, router]);
+  }, [authHydrated, loggedIn, router]);
 
-  if (!loggedIn) {
+  if (!authHydrated || !loggedIn) {
     return null;
   }
 
   return (
-    <main className="flex-1 p-6">
-      <h1 className="text-lg font-semibold">관리자 모드</h1>
+    <main className="flex flex-1 items-center justify-center p-6">
+      <h1 className="text-5xl font-bold tracking-tight md:text-7xl">
+        관리자 모드
+      </h1>
     </main>
   );
 }

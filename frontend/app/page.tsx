@@ -1,12 +1,27 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAppStore } from "@/store/app-store";
 
 export default function MainPage() {
+  const router = useRouter();
+  const loggedIn = useAppStore((state) => state.loggedIn);
+  const authHydrated = useAppStore((state) => state.authHydrated);
   const dateValue = useAppStore((state) => state.dateValue);
   const setDateValue = useAppStore((state) => state.setDateValue);
+
+  useEffect(() => {
+    if (authHydrated && loggedIn) {
+      router.replace("/admin");
+    }
+  }, [authHydrated, loggedIn, router]);
+
+  if (authHydrated && loggedIn) {
+    return null;
+  }
 
   return (
     <main className="flex flex-1 gap-6">
