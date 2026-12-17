@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Grip, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,6 +70,7 @@ const LAUNCHER_PAGES = [
 
 export function AppLauncher() {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const loggedIn = useAppStore((state) => state.loggedIn);
   const logout = useAppStore((state) => state.logout);
   const clearLoginError = useAppStore((state) => state.clearLoginError);
@@ -111,6 +113,7 @@ export function AppLauncher() {
                 onClick={() => {
                   logout();
                   setOpen(false);
+                  router.push("/");
                 }}
                 className={itemClassName}
               >

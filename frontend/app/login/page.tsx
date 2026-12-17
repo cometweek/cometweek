@@ -17,7 +17,7 @@ export default function LoginPage() {
   async function handleLogin(credentials: { email: string; password: string }) {
     const ok = await login(credentials);
     if (ok) {
-      router.push("/");
+      router.push("/admin");
     }
   }
 

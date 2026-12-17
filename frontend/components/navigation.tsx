@@ -1,12 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   AtSign,
-  Home,
   Mail,
   Menu,
   Moon,
@@ -147,10 +147,16 @@ export function NavigationHeader() {
             className="h-[54px] gap-3 px-[18px] text-2xl font-semibold whitespace-nowrap"
             render={<Link href="/" />}
           >
-            <Home className="size-9 shrink-0" aria-hidden="true" />
+            <Image
+              src="/assets/tweek-icon.png"
+              alt=""
+              width={56}
+              height={56}
+              className="size-14 shrink-0 object-contain"
+            />
             Tweek
           </Button>
-          <div className="flex items-center gap-0.5">
+          <div className="ml-2 flex items-center gap-0.5">
             <Button
               type="button"
               variant="ghost"
