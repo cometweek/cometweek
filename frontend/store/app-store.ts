@@ -17,7 +17,6 @@ type AppState = {
   mailModalOpen: boolean;
   darkMode: boolean;
   searchQuery: string;
-  itemThreeSelected: boolean;
   dateValue: string;
   login: (credentials: { email: string; password: string }) => Promise<boolean>;
   logout: () => void;
@@ -26,7 +25,6 @@ type AppState = {
   setMailModalOpen: (open: boolean) => void;
   toggleDarkMode: () => void;
   setSearchQuery: (query: string) => void;
-  setItemThreeSelected: (selected: boolean) => void;
   setDateValue: (value: string) => void;
 };
 
@@ -41,7 +39,6 @@ export const useAppStore = create<AppState>()(
       mailModalOpen: false,
       darkMode: true,
       searchQuery: "",
-      itemThreeSelected: false,
       dateValue: "",
 
       login: async (credentials) => {
@@ -77,7 +74,6 @@ export const useAppStore = create<AppState>()(
       setMailModalOpen: (open) => set({ mailModalOpen: open }),
       toggleDarkMode: () => set((state) => ({ darkMode: !state.darkMode })),
       setSearchQuery: (searchQuery) => set({ searchQuery }),
-      setItemThreeSelected: (itemThreeSelected) => set({ itemThreeSelected }),
       setDateValue: (dateValue) => set({ dateValue }),
     }),
     {

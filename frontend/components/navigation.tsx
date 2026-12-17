@@ -148,13 +148,22 @@ export function NavigationHeader() {
             className="h-[54px] gap-3 px-[18px] text-2xl font-semibold whitespace-nowrap"
             render={<Link href={loggedIn ? "/admin" : "/"} />}
           >
-            <Image
-              src="/assets/tweek-icon.png"
-              alt=""
-              width={56}
-              height={56}
-              className="size-14 shrink-0 object-contain"
-            />
+            <span className="relative shrink-0 pt-5 pr-7">
+              <Image
+                src="/assets/tweek-icon.png"
+                alt=""
+                width={64}
+                height={64}
+                className="block size-16 object-contain"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute top-0 right-0 -rotate-6 rounded-full bg-primary px-2.5 py-1 text-[13px] leading-none font-bold tracking-wide text-primary-foreground shadow-md"
+              >
+                come!
+                <span className="absolute -bottom-1 left-2.5 size-2.5 rotate-45 bg-primary" />
+              </span>
+            </span>
             Tweek
           </Button>
           <div className="ml-2 flex items-center gap-0.5">

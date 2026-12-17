@@ -9,3 +9,4 @@ xgboost-cpu
 openpyxl
 xlrd
 googlemaps
+folium
