@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/py_class_skeleton.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -15,7 +15,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { buildApiUrl } from "@/lib/api";
 import { useAppStore } from "@/store/app-store";
+
+type MailResponse = {
+  message_id: string;
+};
+
+/** Read FastAPI's error `detail` string, if the body has one. */
+function readErrorDetail(body: unknown): string | null {
+  if (typeof body === "object" && body !== null && "detail" in body) {
+    const { detail } = body as { detail: unknown };
+    if (typeof detail === "string") return detail;
+  }
+  return null;
+}
 
 type MailModalProps = {
   recipientEmail?: string;
@@ -24,7 +38,7 @@ type MailModalProps = {
 const MAX_ATTACHMENTS = 3;
 
 export function MailModal({
-  recipientEmail = "cometweek@gmail.com",
+  recipientEmail = "well@cometweek.com",
 }: MailModalProps) {
   const open = useAppStore((state) => state.mailModalOpen);
   const setOpen = useAppStore((state) => state.setMailModalOpen);
@@ -34,6 +48,7 @@ export function MailModal({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [copied, setCopied] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -66,30 +81,47 @@ export function MailModal({
     setAttachments((prev) => prev.filter((_, i) => i !== index));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const sender = replyEmail.trim();
     const bodyText = message.trim();
-    if (!sender || !bodyText) return;
+    if (!sender || !bodyText || sending) return;
 
-    const subject = encodeURIComponent(`[ComeTweek 문의] ${sender}`);
-    const attachmentNote =
-      attachments.length > 0
-        ? `\n\n[선택한 첨부파일: ${attachments.map((f) => f.name).join(", ")}]`
-        : "";
-    const body = encodeURIComponent(
-      `회신받을 이메일: ${sender}\n\n${bodyText}${attachmentNote}`
-    );
+    const formData = new FormData();
+    formData.append("reply_email", sender);
+    formData.append("message", bodyText);
+    attachments.forEach((file) => formData.append("attachments", file));
 
-    window.location.href = `mailto:${recipientEmail}?subject=${subject}&body=${body}`;
-    setStatusMessage(
-      attachments.length > 0
-        ? "메일 앱이 열렸습니다. 선택한 첨부파일은 메일 앱에서 직접 첨부해 주세요."
-        : "메일 앱이 열렸습니다."
-    );
+    setSending(true);
+    setStatusMessage(null);
+    try {
+      const response = await fetch(buildApiUrl("/mail/contact"), {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) {
+        const errorBody: unknown = await response.json().catch(() => null);
+        setStatusMessage(readErrorDetail(errorBody) ?? "메일 발송에 실패했습니다.");
+        return;
+      }
+      const result = (await response.json()) as MailResponse;
+      if (!result.message_id) {
+        setStatusMessage("메일 발송 결과를 확인하지 못했습니다.");
+        return;
+      }
+      setReplyEmail("");
+      setMessage("");
+      setAttachments([]);
+      setStatusMessage("메일을 보냈습니다. 입력하신 주소로 회신드리겠습니다.");
+    } catch {
+      setStatusMessage("서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setSending(false);
+    }
   }
 
-  const canSubmit = replyEmail.trim().length > 0 && message.trim().length > 0;
+  const canSubmit =
+    !sending && replyEmail.trim().length > 0 && message.trim().length > 0;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -240,7 +272,7 @@ export function MailModal({
 
           <div className="flex justify-end pt-1">
             <Button type="submit" disabled={!canSubmit} size="lg" className="px-5">
-              보내기
+              {sending ? "보내는 중…" : "보내기"}
             </Button>
           </div>
         </form>

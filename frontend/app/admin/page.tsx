@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { AgentOffice } from "@/components/agent-office";
 import { useAppStore } from "@/store/app-store";
 
 export default function AdminPage() {
@@ -20,10 +21,8 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <h1 className="text-5xl font-bold tracking-tight md:text-7xl">
-        관리자 모드
-      </h1>
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 md:p-6">
+      <AgentOffice />
     </main>
   );
 }

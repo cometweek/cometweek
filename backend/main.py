@@ -2,7 +2,7 @@
 import os
 import re
 from pathlib import Path
-
+import resend
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +19,33 @@ try:
     from launcher.feature.controller.feature_controller import router as feature_router
 except ImportError:
     from backend.launcher.feature.controller.feature_controller import router as feature_router
+
+try:
+    from seoul.controller.map_controller import router as map_router
+except ImportError:
+    from backend.seoul.controller.map_controller import router as map_router
+
+try:
+    from seoul.controller.seoul_controller import router as seoul_router
+except ImportError:
+    from backend.seoul.controller.seoul_controller import router as seoul_router
+
+try:
+    from mail.controller.mail_controller import router as mail_router
+except ImportError:
+    from backend.mail.controller.mail_controller import router as mail_router
+
+try:
+    from mail.model.mail_response import MailResponse
+    from mail.service.mail_service import MailConfigError, MailSendError, MailService
+except ImportError:
+    from backend.mail.model.mail_response import MailResponse
+    from backend.mail.service.mail_service import MailConfigError, MailSendError, MailService
+
+try:
+    from launcher.office.controller.office_controller import router as office_router
+except ImportError:
+    from backend.launcher.office.controller.office_controller import router as office_router
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
@@ -56,6 +83,10 @@ app.add_middleware(
 )
 app.include_router(titanic_router)
 app.include_router(feature_router)
+app.include_router(map_router)
+app.include_router(seoul_router)
+app.include_router(mail_router)
+app.include_router(office_router)
 
 
 @app.get("/")
@@ -63,65 +94,6 @@ app.include_router(feature_router)
 def health_check():
     """Return service health status for hosting readiness checks."""
     return {"ok": True}
-
-CAPITALS = {
-    "한국": "서울",
-    "대한민국": "서울",
-    "미국": "워싱턴 D.C.",
-    "일본": "도쿄",
-    "중국": "베이징",
-    #딕셔너리(객체, json) 그래서 capitals를 대문자로 씀 -> 딕셔너리로 인식!
-}
-
-PLANETS = {
-    "수성": "1번째",
-    "금성": "2번째",
-    "지구": "3번째",
-    "화성": "4번째",
-    "목성": "5번째",
-    "토성": "6번째",
-    "천왕성": "7번째",
-    "해왕성": "8번째",
-}
-
-CURRENCIES = {
-    "한국": "원",
-    "미국": "달러",
-    "일본": "엔",
-    "중국": "위안",
-    "영국": "파운드",
-}
-
-# '한국 수도는 어디야?'와 같은 짧은 질문 형식만 받습니다.
-CAPITAL_QUESTION = re.compile(
-    r"(한국|대한민국|미국|일본|중국)(?:\s*의|\s*[은는])?"
-    r"(?:\s*수도(?:\s*[은는가])?)?"
-    r"(?:\s*(?:어디|뭐|무엇)(?:\s*(?:야|예요|인가요|입니까|죠|인지\s*알려\s*줘))?|\s*알려\s*줘)?"
-    r"\s*[?!.]*"
-)
-
-# '수성은 어디야?'와 같은 짧은 질문 형식만 받습니다.
-PLANET_QUESTION = re.compile(
-    r"(수성|금성|지구|화성|목성|토성|천왕성|해왕성)(?:\s*[은는가])?\s*"
-    r"(?:몇\s*번\s*째(?:\s*행성)?(?:\s*이)?|어디|뭐)?\s*"
-    r"(?:야|예요|인가요|입니까|인지\s*알려\s*줘|알려\s*줘)?\s*[?!.]*"
-)
-
-CURRENCIES_QUESTION = re.compile(
-    r"(한국|미국|일본|중국|영국)(?:\s*의|\s*은|\s*는)"
-    r"\s*화폐(?:\s*단위)?(?:\s*[은는가])?\s*"
-    r"(?:뭐|무엇)?(?:\s*(?:야|예요|인가요|입니까|인지\s*알려\s*줘))?\s*[?!.]*"
-)
-
-QUESTION_RULES = (
-    (CURRENCIES_QUESTION, lambda key: f"{CURRENCIES[key]}입니다."),
-    (CAPITAL_QUESTION, lambda key: f"{CAPITALS[key]}입니다."),
-    (PLANET_QUESTION, lambda key: f"{PLANETS[key]} 행성입니다."),
-)
-
-
-class Question(BaseModel):
-    question: str
 
 
 class LoginRequest(BaseModel):
@@ -202,3 +174,33 @@ def chat(data: Question):
             return {"answer": format_answer(match.group(1))}
 
     return {"answer": "해당 정보가 없습니다."}
+
+
+resend.api_key = os.getenv("RESEND_API_KEY")
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class SendEmailRequest(BaseModel):
+    to: str
+    subject: str
+    content: str
+
+
+@app.post("/send-email")
+def send_email(data: SendEmailRequest) -> MailResponse:
+    """메일 관리 화면에서 작성한 메일을 Resend로 발송한다."""
+    to = data.to.strip()
+    subject = data.subject.strip()
+    content = data.content.strip()
+    if not EMAIL_PATTERN.match(to):
+        raise HTTPException(status_code=400, detail="받는 사람 이메일 형식이 올바르지 않습니다.")
+    if not subject or not content:
+        raise HTTPException(status_code=400, detail="제목과 내용을 입력해 주세요.")
+
+    try:
+        return MailService().send_email(to, subject, content)
+    except MailConfigError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except MailSendError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

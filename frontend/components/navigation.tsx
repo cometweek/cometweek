@@ -123,7 +123,7 @@ export function NavigationHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 grid grid-cols-1 items-center gap-[18px] border-b border-border bg-background px-6 py-[18px] md:grid-cols-[1fr_minmax(240px,420px)_1fr]">
+    <header className="sticky top-0 z-40 grid grid-cols-1 items-center gap-[18px] border-b border-border bg-background px-6 py-[18px] md:grid-cols-[minmax(max-content,1fr)_minmax(200px,420px)_minmax(max-content,1fr)]">
       <div className="flex min-w-0 items-center gap-3">
         <Button
           type="button"
@@ -154,17 +154,24 @@ export function NavigationHeader() {
                 alt=""
                 width={64}
                 height={64}
-                className="block size-16 object-contain"
+                className="block size-16 object-contain drop-shadow-[0_0_8px_rgba(56,189,248,0.65)]"
               />
               <span
                 aria-hidden="true"
-                className="absolute top-0 right-0 -rotate-6 rounded-full bg-primary px-2.5 py-1 text-[13px] leading-none font-bold tracking-wide text-primary-foreground shadow-md"
+                className="absolute top-0 right-0 rounded-lg bg-white px-2 py-1 text-[13px] leading-none font-extrabold tracking-wide text-sky-950 shadow-[0_0_10px_rgba(56,189,248,0.7)]"
               >
-                come!
-                <span className="absolute -bottom-1 left-2.5 size-2.5 rotate-45 bg-primary" />
+                {/* 꼬리를 먼저 그리고 글자를 위 레이어에 둬서 꼬리가 글자를 가리지 않게 한다. */}
+                <span className="absolute -bottom-1 left-2 size-2.5 rotate-45 bg-white" />
+                <span className="relative">come!</span>
               </span>
             </span>
-            <span className="-ml-5">Tweek</span>
+            <Image
+              src="/assets/tweek-wordmark.png"
+              alt="Tweek"
+              width={564}
+              height={174}
+              className="-ml-5 h-10 w-auto"
+            />
           </Button>
           <div className="ml-2 flex items-center gap-0.5">
             <Button

@@ -128,7 +128,7 @@ export function MainHome({ heroImageAvailable }: { heroImageAvailable: boolean }
               Explore data, uncover patterns, and predict outcomes with Tweek.
             </p>
             <div className="flex flex-col gap-1 text-base text-foreground/80">
-              <p>데이터 분석부터 흥미로운 예측까지.</p>
+              <p>데이터 분석부터, 흥미로운 예측까지!</p>
               <p>
                 다양한 경험을 Tweek과 함께
                 이곳에서 만나보세요.

@@ -10,3 +10,6 @@ openpyxl
 xlrd
 googlemaps
 folium
+matplotlib
+seaborn
+resend
